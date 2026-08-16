@@ -1,0 +1,177 @@
+[
+  {
+    "lap": 60,
+    "lap_time": 87.849,
+    "stress_score": 10,
+    "status": "Frustrated",
+    "radio_id": "lap60.wav"
+  },
+  {
+    "lap": 61,
+    "lap_time": 88.955,
+    "stress_score": 10,
+    "status": "Frustrated",
+    "radio_id": "lap61.wav"
+  },
+  {
+    "lap": 62,
+    "lap_time": 89.251,
+    "stress_score": 10,
+    "status": "Frustrated",
+    "radio_id": "lap62.wav"
+  },
+  {
+    "lap": 63,
+    "lap_time": 88.717,
+    "stress_score": 10,
+    "status": "Frustrated",
+    "radio_id": "lap63.wav"
+  },
+  {
+    "lap": 64,
+    "lap_time": 88.979,
+    "stress_score": 10,
+    "status": "Frustrated",
+    "radio_id": "lap64.wav"
+  },
+  {
+    "lap": 65,
+    "lap_time": 89.919,
+    "stress_score": 10,
+    "status": "Frustrated",
+    "radio_id": "lap65.wav"
+  },
+  {
+    "lap": 66,
+    "lap_time": 89.251,
+    "stress_score": 10,
+    "status": "Frustrated",
+    "radio_id": "lap66.wav"
+  },
+  {
+    "lap": 67,
+    "lap_time": 89.746,
+    "stress_score": 10,
+    "status": "Frustrated",
+    "radio_id": "lap67.wav"
+  },
+  {
+    "lap": 68,
+    "lap_time": 90.025,
+    "stress_score": 10,
+    "status": "Frustrated",
+    "radio_id": "lap68.wav"
+  },
+  {
+    "lap": 69,
+    "lap_time": 90.021,
+    "stress_score": 10,
+    "status": "Frustrated",
+    "radio_id": "lap69.wav"
+  },
+  {
+    "lap": 70,
+    "lap_time": 88.123,
+    "stress_score": 10,
+    "status": "Frustrated",
+    "radio_id": "lap70.wav"
+  },
+  {
+    "lap": 71,
+    "lap_time": 89.727,
+    "stress_score": 10,
+    "status": "Frustrated",
+    "radio_id": "lap71.wav"
+  },
+  {
+    "lap": 72,
+    "lap_time": 89.369,
+    "stress_score": 10,
+    "status": "Frustrated",
+    "radio_id": "lap72.wav"
+  },
+  {
+    "lap": 73,
+    "lap_time": 90.111,
+    "stress_score": 10,
+    "status": "Frustrated",
+    "radio_id": "lap73.wav"
+  },
+  {
+    "lap": 74,
+    "lap_time": 88.728,
+    "stress_score": 10,
+    "status": "Frustrated",
+    "radio_id": "lap74.wav"
+  },
+  {
+    "lap": 75,
+    "lap_time": 89.385,
+    "stress_score": 10,
+    "status": "Frustrated",
+    "radio_id": "lap75.wav"
+  },
+  {
+    "lap": 76,
+    "lap_time": 89.273,
+    "stress_score": 10,
+    "status": "Frustrated",
+    "radio_id": "lap76.wav"
+  },
+  {
+    "lap": 77,
+    "lap_time": 89.971,
+    "stress_score": 10,
+    "status": "Frustrated",
+    "radio_id": "lap77.wav"
+  },
+  {
+    "lap": 78,
+    "lap_time": 90.629,
+    "stress_score": 10,
+    "status": "Frustrated",
+    "radio_id": "lap78.wav"
+  },
+  {
+    "lap": 79,
+    "lap_time": 88.269,
+    "stress_score": 10,
+    "status": "Frustrated",
+    "radio_id": "lap79.wav"
+  },
+  {
+    "lap": 80,
+    "lap_time": 88.573,
+    "stress_score": 10,
+    "status": "Frustrated",
+    "radio_id": "lap80.wav"
+  },
+  {
+    "lap": 81,
+    "lap_time": 88.552,
+    "stress_score": 10,
+    "status": "Frustrated",
+    "radio_id": "lap81.wav"
+  },
+  {
+    "lap": 82,
+    "lap_time": 89.728,
+    "stress_score": 10,
+    "status": "Frustrated",
+    "radio_id": "lap82.wav"
+  },
+  {
+    "lap": 83,
+    "lap_time": 88.834,
+    "stress_score": 10,
+    "status": "Frustrated",
+    "radio_id": "lap83.wav"
+  },
+  {
+    "lap": 84,
+    "lap_time": 88.528,
+    "stress_score": 10,
+    "status": "Frustrated",
+    "radio_id": "lap84.wav"
+  }
+]

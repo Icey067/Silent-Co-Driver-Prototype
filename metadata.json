@@ -1,0 +1,6 @@
+{
+  "name": "Silent Co-Driver",
+  "description": "F1 racing radio analysis using Gemini to determine driver stress and tactical intent.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
