@@ -3,25 +3,67 @@ import multer from 'multer';
 import fs from 'fs';
 import { GoogleGenAI } from '@google/genai';
 import { createServer as createViteServer } from 'vite';
+import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
+import pino from 'pino';
+import compression from 'compression';
+import { exec } from 'child_process';
+import util from 'util';
+
+const execPromise = util.promisify(exec);
+const logger = pino();
 
 async function startServer() {
   const app = express();
-  const upload = multer({ dest: 'uploads/' });
+  
+  // Phase 1: Security & Data Validation
+  app.use(helmet());
+  app.use(compression());
+  
+  const limiter = rateLimit({
+    windowMs: 15 * 60 * 1000, // 15 minutes
+    max: 100, // Limit each IP to 100 requests per window
+  });
+  app.use(limiter);
+
+  const upload = multer({
+    dest: 'uploads/',
+    limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
+    fileFilter: (req, file, cb) => {
+      if (file.mimetype === 'audio/wav' || file.mimetype === 'audio/mpeg') {
+        cb(null, true);
+      } else {
+        cb(new Error('Invalid file type'));
+      }
+    }
+  });
 
   app.get('/api/telemetry', (req, res) => {
     try {
       const data = JSON.parse(fs.readFileSync('telemetry.json', 'utf8'));
       res.json(data);
     } catch (err) {
-      console.error(err);
+      logger.error({ err }, 'telemetry.json not found');
       res.status(404).json({ error: 'telemetry.json not found' });
     }
   });
 
   app.post('/api/analyze-radio', upload.single('file'), async (req, res) => {
+    let librosaMetrics = { mean_energy: 0, pitch_variance: 0 };
+    
     try {
       if (!req.file) {
         return res.status(400).json({ error: 'No file uploaded' });
+      }
+      
+      const audioPath = req.file.path;
+
+      // Phase 2: Bulletproofing the Python Bridge
+      try {
+        const { stdout } = await execPromise(`python biomarkers.py ${audioPath}`, { timeout: 2000 });
+        librosaMetrics = JSON.parse(stdout);
+      } catch (execErr) {
+        logger.warn({ err: execErr }, 'Python DSP script failed or timed out');
       }
 
       if (!process.env.GEMINI_API_KEY) {
@@ -29,7 +71,7 @@ async function startServer() {
       }
 
       const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-      const fileBytes = fs.readFileSync(req.file.path);
+      const fileBytes = fs.readFileSync(audioPath);
       
       const prompt = `You are an elite F1 race engineer AI.
 Analyze the driver's radio audio to determine their state and needs.
@@ -60,18 +102,36 @@ Output strictly the JSON object.`;
         contents: [prompt, audioData],
       });
 
-      fs.unlinkSync(req.file.path);
+      if (fs.existsSync(audioPath)) {
+        fs.unlinkSync(audioPath);
+      }
 
       let text = response.text;
       text = text.replace(/```json/g, '').replace(/```/g, '').trim();
       const result = JSON.parse(text);
+      
+      result.mean_energy = librosaMetrics.mean_energy;
+      result.pitch_variance = librosaMetrics.pitch_variance;
 
       res.json(result);
     } catch (err) {
-      console.error(err);
+      // Phase 3: Observability & High-Performance Delivery
+      logger.error({ err }, 'AI analysis failed');
+      
       if (req.file && fs.existsSync(req.file.path)) {
         fs.unlinkSync(req.file.path);
       }
+      
+      // Phase 2: Graceful AI Degradation
+      if (err.message !== 'Invalid file type' && err.message !== 'No file uploaded') {
+        return res.status(200).json({
+          status: "ESTIMATING",
+          mean_energy: librosaMetrics.mean_energy || 0,
+          pitch_variance: librosaMetrics.pitch_variance || 0,
+          error_details: err.message
+        });
+      }
+      
       res.status(500).json({ error: err.message });
     }
   });
@@ -86,8 +146,17 @@ Output strictly the JSON object.`;
     app.use(vite.middlewares);
   }
 
-  app.listen(3000, '0.0.0.0', () => {
-    console.log('Server listening on port 3000');
+  const server = app.listen(3000, '0.0.0.0', () => {
+    logger.info('Server listening on port 3000');
+  });
+
+  // Phase 3: Graceful Shutdown
+  process.on('SIGTERM', () => {
+    logger.info('SIGTERM signal received: closing HTTP server');
+    server.close(() => {
+      logger.info('HTTP server closed');
+      process.exit(0);
+    });
   });
 }
 
