@@ -14,13 +14,13 @@ const TacticalDirectiveCard: React.FC<Props> = ({ category, actionableInsight, t
   if (!actionableInsight) return null;
 
   return (
-    <div className="relative bg-black/40 border border-white/10 rounded-2xl p-6 overflow-hidden backdrop-blur-xl flex-none">
+    <div className="relative bg-black/40 border border-white/10 rounded-2xl p-5 overflow-hidden backdrop-blur-xl flex-none">
       <div 
         className="absolute top-0 inset-x-0 h-[2px]" 
         style={{ backgroundImage: `linear-gradient(to right, transparent, ${dynamicColor}80, transparent)` }} 
       />
       
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-3">
         {/* category pill */}
         <div>
           <span 
@@ -32,12 +32,12 @@ const TacticalDirectiveCard: React.FC<Props> = ({ category, actionableInsight, t
         </div>
         
         {/* main instruction text */}
-        <h3 className="text-lg font-black text-white uppercase tracking-wide leading-snug">
+        <h3 className="text-base font-black text-white uppercase tracking-wide leading-snug">
           {actionableInsight}
         </h3>
         
         {/* additional context */}
-        <div className="pt-3 border-t border-white/10">
+        <div className="pt-2 border-t border-white/10">
           <p className="text-xs text-white/60 font-mono leading-relaxed">
             {tacticalIntent}
           </p>

@@ -42,7 +42,7 @@ const UnifiedDriverPanel: React.FC<Props> = ({
         barWidth: 2,
         barGap: 1,
         barRadius: 2,
-        height: 48,
+        height: 36,
       });
 
       return () => {
@@ -128,7 +128,7 @@ const UnifiedDriverPanel: React.FC<Props> = ({
   };
 
   return (
-    <div className="relative bg-black/40 border border-white/10 rounded-2xl p-6 overflow-hidden backdrop-blur-xl flex flex-col gap-6">
+    <div className="relative bg-black/40 border border-white/10 rounded-2xl p-5 overflow-y-auto custom-scrollbar backdrop-blur-xl flex flex-col gap-4 flex-1 min-h-0">
       {/* cool glowing line at the top */}
       <div 
         className="absolute top-0 inset-x-0 h-[2px]" 
@@ -170,9 +170,9 @@ const UnifiedDriverPanel: React.FC<Props> = ({
 
       {/* circular stress meter and driver status */}
       <div className="flex items-center justify-between px-2">
-        <div className="flex items-center gap-6">
+        <div className="flex items-center gap-4">
           <div className="relative flex-none">
-            <svg width="64" height="64" viewBox="0 0 72 72" className="rotate-[-90deg]">
+            <svg width="56" height="56" viewBox="0 0 72 72" className="rotate-[-90deg]">
               <circle cx="36" cy="36" r="28" fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="4" />
               <circle
                 cx="36" cy="36" r="28"
@@ -222,7 +222,7 @@ const UnifiedDriverPanel: React.FC<Props> = ({
       </div>
 
       {/* radio transcript display */}
-      <div className="border border-white/10 rounded-lg p-4 bg-white/[0.02]">
+      <div className="border border-white/10 rounded-lg p-3 bg-white/[0.02]">
         <p className="text-[9px] uppercase tracking-[0.4em] text-white/50 font-mono mb-2 flex items-center gap-2">
           <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ backgroundColor: stressColor }} />
           Radio Comm
@@ -234,12 +234,12 @@ const UnifiedDriverPanel: React.FC<Props> = ({
 
       {/* AI Recommended Response */}
       {recommendedResponse && (
-        <div className="border border-blue-500/20 rounded-lg p-4 bg-blue-500/5">
-          <p className="text-[9px] uppercase tracking-[0.4em] text-blue-400 font-mono mb-2 flex items-center gap-2">
+        <div className="border border-blue-500/20 rounded-lg p-3 bg-blue-500/5">
+          <p className="text-[9px] uppercase tracking-[0.4em] text-blue-400 font-mono mb-1.5 flex items-center gap-2">
             <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />
             AI Recommended Comms
           </p>
-          <p className="text-sm text-blue-100/90 leading-relaxed font-mono italic">
+          <p className="text-xs text-blue-100/90 leading-relaxed font-mono italic">
             "{recommendedResponse}"
           </p>
         </div>

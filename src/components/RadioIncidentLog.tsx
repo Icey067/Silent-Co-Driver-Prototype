@@ -15,7 +15,7 @@ interface Props {
 
 const RadioIncidentLog: React.FC<Props> = ({ logs }) => {
   return (
-    <div className="relative bg-black/60 border border-white/10 rounded-2xl flex flex-col overflow-hidden backdrop-blur-xl h-64 flex-none font-mono">
+    <div className="relative bg-black/60 border border-white/10 rounded-2xl flex flex-col overflow-hidden backdrop-blur-xl h-full w-full flex-none font-mono">
       <div className="px-6 py-3 border-b border-white/10 flex-none bg-black/40 flex items-center gap-2">
          <div className="flex gap-1.5">
            <div className="w-2.5 h-2.5 rounded-full bg-red-500/80" />

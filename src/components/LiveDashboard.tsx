@@ -19,7 +19,6 @@ const LiveDashboard: React.FC<LiveDashboardProps> = ({
   onAnalysisResult,
 }) => {
   const sectionRef = useRef<HTMLDivElement>(null);
-  const bgCarRef = useRef<HTMLImageElement>(null);
   const cardsWrapRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
 
@@ -62,29 +61,7 @@ ${radioHistory.map(h => `Lap ${h.lap}: Status=${h.status}, Stress=${h.stress_sco
 
       const tl = gsap.timeline();
 
-      // 1. car background zooms in and levels out
-      if (bgCarRef.current) {
-        tl.fromTo(
-          bgCarRef.current,
-          {
-            scale: 1.35,
-            y: 80,
-            opacity: 0.05,
-            rotateX: 15,
-          },
-          {
-            scale: 1.0,
-            y: 0,
-            opacity: 0.4,
-            rotateX: 0,
-            ease: 'power2.out',
-            duration: 1.5,
-          },
-          0
-        );
-      }
-
-      // 2. slide the header up and fade it in
+      // 1. slide the header up and fade it in
       if (headerRef.current) {
         tl.fromTo(
           headerRef.current,
@@ -130,7 +107,7 @@ ${radioHistory.map(h => `Lap ${h.lap}: Status=${h.status}, Stress=${h.stress_sco
 
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
-      if (!cardsWrapRef.current || !bgCarRef.current) return;
+      if (!cardsWrapRef.current) return;
       const x = (e.clientX / window.innerWidth - 0.5) * 2;
       const y = (e.clientY / window.innerHeight - 0.5) * 2;
 
@@ -138,14 +115,6 @@ ${radioHistory.map(h => `Lap ${h.lap}: Status=${h.status}, Stress=${h.stress_sco
         rotateY: x * 1.5,
         rotateX: y * -1.5,
         duration: 1.5,
-        ease: 'power2.out',
-        overwrite: 'auto',
-      });
-
-      gsap.to(bgCarRef.current, {
-        x: x * -10,
-        y: y * -5,
-        duration: 2.0,
         ease: 'power2.out',
         overwrite: 'auto',
       });
@@ -158,20 +127,9 @@ ${radioHistory.map(h => `Lap ${h.lap}: Status=${h.status}, Stress=${h.stress_sco
   return (
     <section
       ref={sectionRef}
-      className="relative w-full h-screen max-h-screen bg-black overflow-hidden flex flex-col pt-20 pb-8 px-6 md:px-12"
+      className="relative w-full h-screen max-h-screen bg-black overflow-hidden flex flex-col pt-16 pb-6 px-6 md:px-12"
       style={{ perspective: '1200px' }}
     >
-      <div className="absolute inset-0 pointer-events-none flex items-center justify-center overflow-hidden z-0">
-        <img
-          ref={bgCarRef}
-          src="/f1car.png"
-          alt="F1 Car Background"
-          className="w-full h-full object-cover select-none will-change-transform"
-          draggable={false}
-        />
-        <div className="absolute inset-0 bg-black/60" />
-      </div>
-
       <div
         className="absolute inset-0 pointer-events-none opacity-[0.03] z-0"
         style={{
@@ -186,7 +144,7 @@ ${radioHistory.map(h => `Lap ${h.lap}: Status=${h.status}, Stress=${h.stress_sco
       <div className="relative z-10 max-w-7xl mx-auto w-full flex flex-col h-full min-h-0">
         <div
           ref={headerRef}
-          className="flex flex-col md:flex-row items-start md:items-center justify-between mb-8 pb-6 border-b border-white/10 will-change-transform flex-none"
+          className="flex flex-col md:flex-row items-start md:items-center justify-between mb-4 pb-4 border-b border-white/10 will-change-transform flex-none"
         >
           <div>
             <p className="text-[10px] uppercase tracking-[0.45em] text-white/50 font-mono mb-2">
@@ -238,7 +196,7 @@ ${radioHistory.map(h => `Lap ${h.lap}: Status=${h.status}, Stress=${h.stress_sco
           style={{ transformStyle: 'preserve-3d' }}
         >
           {/* left column */}
-          <div className="lg:col-span-1 flex flex-col gap-6 h-full min-h-0">
+          <div className="lg:col-span-1 flex flex-col gap-4 h-full min-h-0">
             <UnifiedDriverPanel
               status={analysisResult.status}
               stressScore={analysisResult.stress_score}
@@ -264,7 +222,9 @@ ${radioHistory.map(h => `Lap ${h.lap}: Status=${h.status}, Stress=${h.stress_sco
             <div className="flex-1 min-h-0">
               <TelemetryChart stressScore={analysisResult.stress_score} />
             </div>
-            <RadioIncidentLog logs={radioHistory} />
+            <div className="flex-none h-64 flex flex-col">
+              <RadioIncidentLog logs={radioHistory} />
+            </div>
           </div>
         </div>
       </div>
