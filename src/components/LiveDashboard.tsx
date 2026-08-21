@@ -6,17 +6,22 @@ import TelemetryChart from './TelemetryChart';
 import TacticalDirectiveCard from './TacticalDirectiveCard';
 import RadioIncidentLog from './RadioIncidentLog';
 import { Download } from 'lucide-react';
+import { logout } from '../lib/firebase';
 
 interface LiveDashboardProps {
   analysisResult: any;
   radioHistory: any[];
   onAnalysisResult: (result: any) => void;
+  isDemo?: boolean;
+  onExit?: () => void;
 }
 
 const LiveDashboard: React.FC<LiveDashboardProps> = ({
   analysisResult,
   radioHistory,
   onAnalysisResult,
+  isDemo = false,
+  onExit
 }) => {
   const sectionRef = useRef<HTMLDivElement>(null);
   const cardsWrapRef = useRef<HTMLDivElement>(null);
@@ -53,6 +58,17 @@ ${radioHistory.map(h => `Lap ${h.lap}: Status=${h.status}, Stress=${h.stress_sco
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+  };
+
+  const handleExit = async () => {
+    if (!isDemo) {
+      try {
+        await logout();
+      } catch (err) {
+        console.error("Failed to log out", err);
+      }
+    }
+    if (onExit) onExit();
   };
 
   useGSAP(
@@ -130,6 +146,17 @@ ${radioHistory.map(h => `Lap ${h.lap}: Status=${h.status}, Stress=${h.stress_sco
       className="relative w-full h-screen max-h-screen bg-black overflow-hidden flex flex-col pt-16 pb-6 px-6 md:px-12"
       style={{ perspective: '1200px' }}
     >
+      <div className="absolute inset-0 pointer-events-none flex items-center justify-center overflow-hidden z-0">
+        <img
+          src="/f1bg.png"
+          alt="F1 Car Background"
+          className="w-full h-full object-cover opacity-40 select-none"
+          draggable={false}
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-black via-black/80 to-transparent" />
+        <div className="absolute inset-0 bg-black/40" />
+      </div>
+
       <div
         className="absolute inset-0 pointer-events-none opacity-[0.03] z-0"
         style={{
@@ -184,9 +211,17 @@ ${radioHistory.map(h => `Lap ${h.lap}: Status=${h.status}, Stress=${h.stress_sco
             <div className="flex items-center gap-2 border border-white/10 px-4 py-2 rounded-full bg-black/40 backdrop-blur-sm">
               <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
               <span className="text-[10px] uppercase tracking-[0.35em] text-white/80 font-mono">
-                Live Feed
+                {isDemo ? 'Demo Mode' : 'Live Feed'}
               </span>
             </div>
+            {onExit && (
+              <button 
+                onClick={handleExit}
+                className="border border-white/10 text-white/50 hover:text-white hover:bg-white/10 px-3 py-2 rounded-lg font-mono text-[10px] uppercase tracking-widest transition-colors"
+              >
+                {isDemo ? 'End Demo' : 'Log Out'}
+              </button>
+            )}
           </div>
         </div>
 
@@ -198,7 +233,7 @@ ${radioHistory.map(h => `Lap ${h.lap}: Status=${h.status}, Stress=${h.stress_sco
           {/* left column */}
           <div className="lg:col-span-1 flex flex-col gap-4 h-full min-h-0">
             <UnifiedDriverPanel
-              status={analysisResult.status}
+              status={analysisResult.mood || analysisResult.status}
               stressScore={analysisResult.stress_score}
               transcript={analysisResult.transcript}
               confidenceScore={analysisResult.confidence_score}
@@ -207,6 +242,7 @@ ${radioHistory.map(h => `Lap ${h.lap}: Status=${h.status}, Stress=${h.stress_sco
               actionableInsight={analysisResult.actionable_insight}
               recommendedResponse={analysisResult.recommended_response}
               onAnalysisResult={onAnalysisResult}
+              isDemo={isDemo}
             />
 
             <TacticalDirectiveCard

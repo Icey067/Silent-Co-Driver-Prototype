@@ -14,6 +14,7 @@ interface Props {
   actionableInsight?: string;
   recommendedResponse?: string;
   onAnalysisResult: (result: any) => void;
+  isDemo?: boolean;
 }
 
 const UnifiedDriverPanel: React.FC<Props> = ({ 
@@ -24,7 +25,8 @@ const UnifiedDriverPanel: React.FC<Props> = ({
   mechanicalKeywords = [],
   stressKeywords = [],
   recommendedResponse,
-  onAnalysisResult 
+  onAnalysisResult,
+  isDemo = false
 }) => {
   const [loading, setLoading] = useState(false);
   const [flagged, setFlagged] = useState<'confirmed' | 'incorrect' | null>(null);
@@ -127,6 +129,57 @@ const UnifiedDriverPanel: React.FC<Props> = ({
     );
   };
 
+  const handleLoadDemo = async (demoName: string) => {
+    try {
+      setLoading(true);
+      const response = await fetch(`/${demoName}.wav`);
+      const blob = await response.blob();
+      const file = new File([blob], `${demoName}.wav`, { type: 'audio/wav' });
+      
+      setSelectedFile(file);
+      if (wavesurfer.current) {
+        const url = URL.createObjectURL(file);
+        wavesurfer.current.load(url);
+      }
+      
+      // If in demo mode, mock the backend response immediately
+      if (isDemo) {
+        setTimeout(() => {
+          const predefinedResult = {
+            transcript: "I've got no grip on the rear, the tires are completely gone. We need to box this lap.",
+            mood: "High Stress / Urgent",
+            stress_score: 8.5,
+            confidence: 92,
+            driver_feedback_category: "Tire Degradation",
+            actionable_insight: "Critical rear grip loss reported. Prepare for immediate pit stop.",
+            tactical_intent: "Box this lap for fresh tires.",
+            recommended_response: "Copy that, box box. We are ready for you.",
+            mean_energy: 0.85,
+            pitch_variance: 120.4,
+            status: "SUCCESS"
+          };
+          setFlagged(null);
+          onAnalysisResult(predefinedResult);
+          setLoading(false);
+        }, 1500);
+        return;
+      }
+      
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await axios.post(`/api/analyze-radio`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      setFlagged(null);
+      onAnalysisResult(res.data);
+    } catch (err: any) {
+      console.error('Error loading demo audio:', err);
+      alert('Failed to load or analyze demo audio.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="relative bg-black/40 border border-white/10 rounded-2xl p-5 overflow-y-auto custom-scrollbar backdrop-blur-xl flex flex-col gap-4 flex-1 min-h-0">
       {/* cool glowing line at the top */}
@@ -136,32 +189,51 @@ const UnifiedDriverPanel: React.FC<Props> = ({
       />
 
       {/* audio file picker and analyze button */}
-      <div className="flex items-center gap-3">
-        <label className="flex-1 flex items-center gap-3 border border-white/10 rounded-lg p-2 cursor-pointer hover:border-white/20 transition-colors bg-white/5">
-          <Upload className="w-4 h-4 text-white/70 ml-1" />
-          <span className="text-xs text-white/80 truncate flex-1 font-mono">
-            {selectedFile ? selectedFile.name : 'NO_AUDIO_SRC'}
-          </span>
-          <span className="text-[10px] text-white/50 uppercase tracking-widest font-mono border border-white/10 px-2 py-1 rounded bg-black/50">
-            BROWSE
-          </span>
-          <input type="file" accept="audio/*" onChange={handleFileChange} className="hidden" />
-        </label>
-        
-        <button
-          onClick={handleAnalyze}
-          disabled={!selectedFile || loading}
-          style={{ borderColor: selectedFile && !loading ? stressColor : 'rgba(255,255,255,0.1)' }}
-          className={`flex-none flex items-center justify-center gap-2 px-4 py-2 rounded-lg font-bold text-xs tracking-widest uppercase transition-all ${
-            !selectedFile || loading
-              ? 'text-white/40 bg-white/5 cursor-not-allowed border'
-              : 'text-white bg-white/5 hover:bg-white/10 active:scale-95 border'
-          }`}
-        >
-          {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />}
-          {loading ? 'SYNC...' : 'ANALYZE'}
-        </button>
-      </div>
+      {!isDemo ? (
+        <div className="flex items-center gap-3">
+          <label className="flex-1 flex items-center gap-3 border border-white/10 rounded-lg p-2 cursor-pointer hover:border-white/20 transition-colors bg-white/5">
+            <Upload className="w-4 h-4 text-white/70 ml-1" />
+            <span className="text-xs text-white/80 truncate flex-1 font-mono">
+              {selectedFile ? selectedFile.name : 'NO_AUDIO_SRC'}
+            </span>
+            <span className="text-[10px] text-white/50 uppercase tracking-widest font-mono border border-white/10 px-2 py-1 rounded bg-black/50">
+              BROWSE
+            </span>
+            <input type="file" accept="audio/*" onChange={handleFileChange} className="hidden" />
+          </label>
+          
+          <button
+            onClick={handleAnalyze}
+            disabled={!selectedFile || loading}
+            style={{ borderColor: selectedFile && !loading ? stressColor : 'rgba(255,255,255,0.1)' }}
+            className={`flex-none flex items-center justify-center gap-2 px-4 py-2 rounded-lg font-bold text-xs tracking-widest uppercase transition-all ${
+              !selectedFile || loading
+                ? 'text-white/40 bg-white/5 cursor-not-allowed border'
+                : 'text-white bg-white/5 hover:bg-white/10 active:scale-95 border'
+            }`}
+          >
+            {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />}
+            {loading ? 'SYNC...' : 'ANALYZE'}
+          </button>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-2">
+          <span className="text-[10px] text-white/50 uppercase tracking-widest font-mono">Select Demo Radio Log</span>
+          <div className="flex gap-2">
+            <button
+              onClick={() => handleLoadDemo('lap1')}
+              disabled={loading}
+              className="flex-1 bg-white/5 border border-white/10 hover:border-lime-500/50 hover:bg-white/10 transition-colors py-2 rounded-lg text-xs font-mono uppercase tracking-wider disabled:opacity-50"
+            >
+              {loading && selectedFile?.name === 'lap1.wav' ? (
+                <Loader2 className="w-3 h-3 animate-spin mx-auto text-lime-400" />
+              ) : (
+                'Load Lap 1 Radio'
+              )}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Waveform */}
       <div className="w-full">

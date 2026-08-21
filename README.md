@@ -1,63 +1,32 @@
-# Silent Co-Driver Prototype 🏎️💨
+# React + TypeScript + Vite
 
-Silent Co-Driver is an advanced, AI-driven Formula 1 telemetry and race strategy dashboard prototype. Designed to provide real-time insights, 3D visualization, and tactical directives, it acts as a virtual race engineer for seamless strategic decision-making.
+This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
 
-## 🌟 Features
+Currently, two official plugins are available:
 
-*   **Interactive 3D F1 Car Showcase:** Explore a highly detailed 3D Formula 1 car model right in the browser using React Three Fiber.
-*   **Live Telemetry Dashboard:** Real-time data visualization of speed, throttle, brake, and gear telemetry utilizing Recharts and WebSockets.
-*   **Unified Driver Panel:** Comprehensive overview of driver performance, lap times, and critical race metrics.
-*   **Tactical Directives & Strategy:** AI-generated race strategy insights and tactical directives to optimize performance on the track.
-*   **Radio Incident Log:** Interactive audio logs of team radio communications with AI transcription and analysis powered by Google GenAI.
+- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
+- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
 
-## 🛠️ Tech Stack
+## React Compiler
 
-*   **Frontend:** React 19, TypeScript, Vite
-*   **Styling & Animation:** Tailwind CSS, Framer Motion, GSAP
-*   **3D Rendering:** Three.js, React Three Fiber, Drei
-*   **Charts & Visualization:** Recharts
-*   **Audio Processing:** wavesurfer.js
-*   **Backend:** Express, Node.js, WebSockets
-*   **AI Integration:** Google GenAI SDK
+The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
 
-## 🚀 Getting Started
+## Expanding the Oxlint configuration
 
-### Prerequisites
+If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
 
-Ensure you have Node.js (v18+) and your preferred package manager (npm, yarn, or bun) installed.
+```json
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["react", "typescript", "oxc"],
+  "options": {
+    "typeAware": true
+  },
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/only-export-components": ["warn", { "allowConstantExport": true }]
+  }
+}
+```
 
-### Installation
-
-1.  **Clone the repository:**
-    ```bash
-    git clone https://github.com/Icey067/Silent-Co-Driver-Prototype.git
-    cd Silent-Co-Driver-Prototype
-    ```
-
-2.  **Install dependencies:**
-    ```bash
-    npm install
-    # or bun install
-    ```
-
-3.  **Environment Variables:**
-    Copy the sample environment file and add your Google GenAI API key and other configurations.
-    ```bash
-    cp .env.example .env
-    ```
-
-4.  **Run the development server:**
-    ```bash
-    npm run dev
-    ```
-    The application should now be running at `http://localhost:5173`.
-
-## 📂 Project Structure
-
-*   `src/components/`: Contains all the React components, including `LiveDashboard`, `InteractiveCanvas`, `TelemetryChart`, and more.
-*   `server.js`: The Express backend handling API requests and WebSocket telemetry streaming.
-*   `public/`: Static assets like 3D models and images.
-
-## 📜 License
-
-This project is licensed under the MIT License.
+See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.

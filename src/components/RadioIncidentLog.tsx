@@ -6,6 +6,7 @@ interface LogEntry {
   stress_score: number;
   actionable_insight: string;
   lap: number;
+  mood?: string;
   status?: string;
 }
 
@@ -31,7 +32,7 @@ const RadioIncidentLog: React.FC<Props> = ({ logs }) => {
           ) : (
             logs.map((log, idx) => {
               const color = getStressColor(log.stress_score);
-              const statusStr = (log.status || 'CALM').toUpperCase();
+              const statusStr = (log.mood || log.status || 'CALM').toUpperCase();
               return (
                 <div key={idx} className="flex items-start gap-3 hover:bg-white/5 p-1 rounded transition-colors text-xs">
                   <span className="text-white/40 flex-none w-16">[LAP {log.lap || '--'}]</span>

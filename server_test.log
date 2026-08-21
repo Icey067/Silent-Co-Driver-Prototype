@@ -1,0 +1,2 @@
+WebSocket server error: Port 24678 is already in use
+{"level":30,"time":1787045490088,"pid":187,"hostname":"localhost","msg":"Server listening on port 3000"}
