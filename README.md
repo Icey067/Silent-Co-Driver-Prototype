@@ -22,6 +22,8 @@ Silent Co-Driver is an elite F1 race engineer AI application designed to analyze
 - **Observability & Logging (Phase 3):** Structured logging using `pino` for comprehensive tracking of API performance, AI failures, and server events.
 - **Graceful Shutdown (Phase 3):** Properly handles `SIGTERM` signals to safely close the HTTP server and connections without data loss.
 - **Cloud & Deployment Integration:** Added support for Firebase (Firestore rules, configuration) and Vercel deployments.
+- **Session Export:** Export comprehensive session logs including driver status, stress scores, transcripts, and insights as a downloadable text file for post-session analysis.
+- **Baseline Stress Calibrator UI:** Live visual indicators dynamically mapping the driver's current stress profile (Resting, Stressed, Aggressive) against their baseline level.
 
 ## Tech Stack
 
