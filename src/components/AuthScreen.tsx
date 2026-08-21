@@ -125,8 +125,8 @@ const AuthScreen: React.FC<AuthScreenProps> = ({ onLogin, onDemo }) => {
               </textPath>
             </text>
           </svg>
-          <div className="absolute w-10 h-10 rounded-full bg-black/80 border border-lime-400/40 flex items-center justify-center shadow-lg shadow-lime-500/20">
-            <Radio className="w-4 h-4 text-lime-400 animate-pulse" />
+          <div className="absolute w-10 h-10 rounded-full bg-black/80 border border-lime-400/40 flex items-center justify-center shadow-lg shadow-lime-500/20 overflow-hidden">
+            <img src="/f1-icon-1.jpg" alt="Site Logo" className="w-full h-full object-cover" />
           </div>
         </div>
       </div>

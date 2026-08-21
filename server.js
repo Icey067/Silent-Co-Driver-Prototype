@@ -11,6 +11,10 @@ import pino from 'pino';
 import compression from 'compression';
 import { exec } from 'child_process';
 import util from 'util';
+import ffmpeg from 'fluent-ffmpeg';
+import ffmpegInstaller from '@ffmpeg-installer/ffmpeg';
+
+ffmpeg.setFfmpegPath(ffmpegInstaller.path);
 
 const execPromise = util.promisify(exec);
 const logger = pino();
@@ -52,12 +56,24 @@ async function startServer() {
   app.post('/api/analyze-radio', upload.single('file'), async (req, res) => {
     let librosaMetrics = { mean_energy: 0, pitch_variance: 0 };
     
+    let convertedAudioPath = null;
+    
     try {
       if (!req.file) {
         return res.status(400).json({ error: 'No file uploaded' });
       }
       
       const audioPath = req.file.path;
+      convertedAudioPath = `${audioPath}.wav`;
+
+      // Convert any incoming audio format to a standard WAV file for Gemini
+      await new Promise((resolve, reject) => {
+        ffmpeg(audioPath)
+          .toFormat('wav')
+          .on('error', (err) => reject(new Error('Audio conversion failed: ' + err.message)))
+          .on('end', () => resolve())
+          .save(convertedAudioPath);
+      });
 
       // Phase 2: Bulletproofing the Python Bridge
       try {
@@ -72,7 +88,8 @@ async function startServer() {
       }
 
       const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-      const fileBytes = fs.readFileSync(audioPath);
+      // Read the converted WAV file instead of the raw original upload
+      const fileBytes = fs.readFileSync(convertedAudioPath);
       
       const prompt = `You are an elite F1 race engineer AI.
 Analyze the driver's radio audio to determine their state and needs.
@@ -91,14 +108,9 @@ You must return a JSON object that exactly matches the following schema:
 }
 Output strictly the JSON object.`;
 
-      let mimeType = req.file.mimetype || 'audio/wav';
-      if (mimeType === 'application/octet-stream' || mimeType.startsWith('video/')) {
-        mimeType = 'audio/webm'; // fallback for media recorder & blob uploads
-      }
-      
       const audioData = {
         inlineData: {
-          mimeType: mimeType,
+          mimeType: 'audio/wav',
           data: fileBytes.toString('base64')
         }
       };
@@ -110,6 +122,9 @@ Output strictly the JSON object.`;
 
       if (fs.existsSync(audioPath)) {
         fs.unlinkSync(audioPath);
+      }
+      if (convertedAudioPath && fs.existsSync(convertedAudioPath)) {
+        fs.unlinkSync(convertedAudioPath);
       }
 
       let text = response.text;
@@ -126,6 +141,9 @@ Output strictly the JSON object.`;
       
       if (req.file && fs.existsSync(req.file.path)) {
         fs.unlinkSync(req.file.path);
+      }
+      if (convertedAudioPath && fs.existsSync(convertedAudioPath)) {
+        fs.unlinkSync(convertedAudioPath);
       }
       
       // Phase 2: Graceful AI Degradation
