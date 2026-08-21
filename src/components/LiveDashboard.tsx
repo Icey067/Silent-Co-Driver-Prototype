@@ -5,6 +5,7 @@ import UnifiedDriverPanel from './UnifiedDriverPanel';
 import TelemetryChart from './TelemetryChart';
 import TacticalDirectiveCard from './TacticalDirectiveCard';
 import RadioIncidentLog from './RadioIncidentLog';
+import UserProfileDropdown from './UserProfileDropdown';
 import { Download } from 'lucide-react';
 import { logout } from '../lib/firebase';
 
@@ -14,6 +15,7 @@ interface LiveDashboardProps {
   onAnalysisResult: (result: any) => void;
   isDemo?: boolean;
   onExit?: () => void;
+  onNavigate?: (page: string) => void;
 }
 
 const LiveDashboard: React.FC<LiveDashboardProps> = ({
@@ -21,7 +23,8 @@ const LiveDashboard: React.FC<LiveDashboardProps> = ({
   radioHistory,
   onAnalysisResult,
   isDemo = false,
-  onExit
+  onExit,
+  onNavigate
 }) => {
   const sectionRef = useRef<HTMLDivElement>(null);
   const cardsWrapRef = useRef<HTMLDivElement>(null);
@@ -143,16 +146,15 @@ ${radioHistory.map(h => `Lap ${h.lap}: Status=${h.status}, Stress=${h.stress_sco
   return (
     <section
       ref={sectionRef}
-      className="relative w-full h-screen max-h-screen bg-black overflow-hidden flex flex-col pt-16 pb-6 px-6 md:px-12"
+      className="relative w-full h-screen max-h-screen bg-black overflow-hidden flex flex-col pt-20 pb-6 px-6 md:px-12"
       style={{ perspective: '1200px' }}
     >
+      {/* Dashboard Top Navbar */}
+      <div className="absolute top-0 left-0 w-full px-6 md:px-12 py-3 flex justify-end items-center z-50 border-b border-white/5 bg-black/40 backdrop-blur-md pointer-events-auto">
+        <UserProfileDropdown onLogout={handleExit} isDemo={isDemo} onNavigate={onNavigate} />
+      </div>
+
       <div className="absolute inset-0 pointer-events-none flex items-center justify-center overflow-hidden z-0">
-        <img
-          src="/f1bg.png"
-          alt="F1 Car Background"
-          className="w-full h-full object-cover opacity-40 select-none"
-          draggable={false}
-        />
         <div className="absolute inset-0 bg-gradient-to-t from-black via-black/80 to-transparent" />
         <div className="absolute inset-0 bg-black/40" />
       </div>
@@ -214,14 +216,6 @@ ${radioHistory.map(h => `Lap ${h.lap}: Status=${h.status}, Stress=${h.stress_sco
                 {isDemo ? 'Demo Mode' : 'Live Feed'}
               </span>
             </div>
-            {onExit && (
-              <button 
-                onClick={handleExit}
-                className="border border-white/10 text-white/50 hover:text-white hover:bg-white/10 px-3 py-2 rounded-lg font-mono text-[10px] uppercase tracking-widest transition-colors"
-              >
-                {isDemo ? 'End Demo' : 'Log Out'}
-              </button>
-            )}
           </div>
         </div>
 

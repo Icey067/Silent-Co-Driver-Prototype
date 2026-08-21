@@ -1,7 +1,6 @@
 import React, { useRef, useEffect, Suspense, useMemo } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import {
-  useGLTF,
   Environment,
   ContactShadows,
   Float,
@@ -138,38 +137,6 @@ function ProceduralF1Car() {
 }
 
 // ─────────────────────────────────────────────────────────────
-// GLTF Model Component with Smart Material Enhancement & Centering
-// ─────────────────────────────────────────────────────────────
-function F1Model({ url }: { url: string }) {
-  const { scene } = useGLTF(url);
-  const modelRef = useRef<THREE.Group>(null);
-
-  // Clone scene to avoid shared mutation bugs across mounts
-  const clonedScene = useMemo(() => {
-    const clone = scene.clone(true);
-    clone.traverse((child: any) => {
-      if (child.isMesh) {
-        child.castShadow = true;
-        child.receiveShadow = true;
-        if (child.material) {
-          child.material.envMapIntensity = 1.6;
-          child.material.needsUpdate = true;
-        }
-      }
-    });
-    return clone;
-  }, [scene]);
-
-  return (
-    <group ref={modelRef}>
-      <Center>
-        <primitive object={clonedScene} scale={1.8} />
-      </Center>
-    </group>
-  );
-}
-
-// ─────────────────────────────────────────────────────────────
 // Interactive 3D Stage Root with Meadlight ScrollTrigger Sync
 // ─────────────────────────────────────────────────────────────
 interface InteractiveCanvasProps {
@@ -296,9 +263,7 @@ export const InteractiveCanvas: React.FC<InteractiveCanvasProps> = ({
         {/* 3D Model Stage with Float Breathing */}
         <group ref={f1StageRef} position={[0, -0.2, 0]} rotation={[0.08, -0.45, 0]}>
           <Float speed={1.8} rotationIntensity={0.12} floatIntensity={0.25}>
-            <Suspense fallback={<ProceduralF1Car />}>
-              <F1Model url={modelPath} />
-            </Suspense>
+            <ProceduralF1Car />
           </Float>
 
           {/* Realistic Floor Shadows */}

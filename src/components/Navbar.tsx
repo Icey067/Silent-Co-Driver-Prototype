@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import f1Logo from '../assets/f1 icon-1.jpg';
+import f1Logo from '../../assets/f1 icon-1.jpg';
 import { Sparkles } from 'lucide-react';
 
 interface NavbarProps {
