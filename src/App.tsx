@@ -25,16 +25,19 @@ function App() {
   
   const [radioHistory, setRadioHistory] = useState<any[]>([]);
 
+  const [isDemoMode, setIsDemoMode] = useState(false);
+
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       if (user && view === 'auth') {
         setView('dashboard');
-      } else if (!user && view === 'dashboard') {
+        setIsDemoMode(false);
+      } else if (!user && view === 'dashboard' && !isDemoMode) {
         setView('auth');
       }
     });
     return () => unsubscribe();
-  }, [view]);
+  }, [view, isDemoMode]);
 
   const handleAnalysisResult = async (result: any) => {
     // mock the lap number for extra visual flair if we don't have one
@@ -73,58 +76,75 @@ function App() {
       {!isDashboardLayout && (
         <Navbar 
           currentView={view} 
-          onNavigate={(page) => setView(page as any)} 
-          onDemo={() => setView('demo')} 
+          onNavigate={(page) => { setView(page as any); setIsDemoMode(false); }} 
+          onDemo={() => { setView('demo'); setIsDemoMode(true); }} 
         />
       )}
       
       <AnimatePresence mode="wait">
         <motion.div
-          key={view}
+          key={isDashboardLayout ? 'dashboard-layout' : view}
           initial="initial"
           animate="in"
           exit="out"
           variants={pageVariants}
           transition={{ duration: 0.3 }}
-          className="w-full"
+          className="w-full relative h-full flex flex-col"
         >
           {view === 'auth' && (
             <AuthScreen 
-              onLogin={() => setView('dashboard')} 
+              onLogin={() => { setView('dashboard'); setIsDemoMode(false); }} 
+              onDemo={() => { setView('demo'); setIsDemoMode(true); }}
             />
           )}
           {view === 'contact' && <ContactPage onBack={() => setView('auth')} />}
           
-          {isUserPage && (
-            <UserPages 
-              view={view as any} 
-              onBack={() => setView('dashboard')}
-              isDemo={view === 'demo'}
-            />
-          )}
+          {isDashboardLayout && (
+            <div className="relative w-full min-h-screen flex flex-col overflow-hidden">
+              <div className="absolute inset-0 z-0">
+                <LiveDashboard
+                  analysisResult={analysisResult}
+                  radioHistory={radioHistory}
+                  onAnalysisResult={handleAnalysisResult}
+                  isDemo={isDemoMode}
+                  onNavigate={(page) => setView(page as any)}
+                  onExit={() => {
+                    setView('auth');
+                    setIsDemoMode(false);
+                    // optionally reset state when exiting demo
+                    setAnalysisResult({
+                      transcript: '',
+                      mood: 'Standby',
+                      stress_score: 0,
+                      confidence: 0,
+                      driver_feedback_category: '',
+                      actionable_insight: '',
+                      tactical_intent: ''
+                    });
+                    setRadioHistory([]);
+                  }}
+                />
+              </div>
 
-          {isDashboardApp && (
-            <LiveDashboard
-              analysisResult={analysisResult}
-              radioHistory={radioHistory}
-              onAnalysisResult={handleAnalysisResult}
-              isDemo={view === 'demo'}
-              onNavigate={(page) => setView(page as any)}
-              onExit={() => {
-                setView('auth');
-                // optionally reset state when exiting demo
-                setAnalysisResult({
-                  transcript: '',
-                  mood: 'Standby',
-                  stress_score: 0,
-                  confidence: 0,
-                  driver_feedback_category: '',
-                  actionable_insight: '',
-                  tactical_intent: ''
-                });
-                setRadioHistory([]);
-              }}
-            />
+              <AnimatePresence mode="wait">
+                {isUserPage && (
+                  <motion.div
+                    key={view}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -20 }}
+                    transition={{ duration: 0.3 }}
+                    className="absolute inset-0 z-10 bg-black overflow-y-auto"
+                  >
+                    <UserPages 
+                      view={view as any} 
+                      onBack={() => setView(isDemoMode ? 'demo' : 'dashboard')}
+                      isDemo={isDemoMode}
+                    />
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
           )}
         </motion.div>
       </AnimatePresence>

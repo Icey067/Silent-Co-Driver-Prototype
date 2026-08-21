@@ -16,13 +16,35 @@ export const UserPages: React.FC<UserPageProps> = ({ view, onBack, isDemo }) => 
   const [audioLogs, setAudioLogs] = useState<any[]>([]);
 
   useEffect(() => {
-    if (view === 'logs' && user) {
-      const unsubscribe = subscribeToAudioLogs(user.uid, (logs) => {
-        setAudioLogs(logs);
-      });
-      return () => unsubscribe();
+    if (view === 'logs') {
+      if (isDemo) {
+        // Set mock data for demo mode
+        setAudioLogs([
+          {
+            id: 'mock1',
+            lap: 42,
+            createdAt: { toMillis: () => Date.now() - 1000 * 60 * 5 },
+            driver_feedback_category: 'Tire Degradation',
+            transcript: 'The rears are gone, I have no grip out of turn 3.',
+            tactical_intent: 'Requesting pit stop'
+          },
+          {
+            id: 'mock2',
+            lap: 14,
+            createdAt: { toMillis: () => Date.now() - 1000 * 60 * 45 },
+            driver_feedback_category: 'Aerodynamics',
+            transcript: 'I think we have some front wing damage, understeering massively.',
+            tactical_intent: 'Check aero balance'
+          }
+        ]);
+      } else if (user) {
+        const unsubscribe = subscribeToAudioLogs(user.uid, (logs) => {
+          setAudioLogs(logs);
+        });
+        return () => unsubscribe();
+      }
     }
-  }, [view, user]);
+  }, [view, user, isDemo]);
 
   const renderContent = () => {
     switch (view) {
@@ -91,13 +113,15 @@ export const UserPages: React.FC<UserPageProps> = ({ view, onBack, isDemo }) => 
             <div className="inline-block p-4 rounded-full bg-lime-400/10 mb-4">
               <Settings className="w-10 h-10 text-lime-400" />
             </div>
-            <h2 className="text-2xl text-white font-bold">Enterprise Access</h2>
+            <h2 className="text-2xl text-white font-bold">{isDemo ? 'Demo Mode' : 'Enterprise Access'}</h2>
             <p className="text-white/70 font-mono text-sm max-w-md mx-auto">
-              Your account is provisioned under the Scuderia Ferrari Enterprise SLA. You have unlimited access to live track data, AI inferences, and predictive modeling during race weekends.
+              {isDemo 
+                ? 'You are currently experiencing a restricted preview of the Silent Co-Driver platform. Some backend telemetry features and permanent storage are disabled.'
+                : 'Your account is provisioned under the Scuderia Ferrari Enterprise SLA. You have unlimited access to live track data, AI inferences, and predictive modeling during race weekends.'}
             </p>
             <div className="mt-8 p-6 bg-gradient-to-br from-lime-400/10 to-transparent border border-lime-400/20 rounded-2xl">
-              <div className="text-3xl text-lime-400 font-bold mb-1">PRO</div>
-              <div className="text-[10px] text-lime-400/70 font-mono uppercase tracking-widest">Active License</div>
+              <div className="text-3xl text-lime-400 font-bold mb-1">{isDemo ? 'TRIAL' : 'PRO'}</div>
+              <div className="text-[10px] text-lime-400/70 font-mono uppercase tracking-widest">{isDemo ? 'Preview Access' : 'Active License'}</div>
             </div>
           </div>
         );

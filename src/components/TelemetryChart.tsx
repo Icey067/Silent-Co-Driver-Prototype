@@ -27,21 +27,41 @@ const TelemetryChart: React.FC<Props> = ({ stressScore = 0 }) => {
   const [data, setData] = useState<any[]>([]);
 
   useEffect(() => {
-    const fetchTelemetry = async () => {
-      try {
-        const baseUrl = '/api';
-        const res = await axios.get(`${baseUrl}/telemetry`, {
-          headers: {
-            'ngrok-skip-browser-warning': 'true'
-          }
-        });
-        setData(res.data);
-      } catch (err) {
-        console.error('Failed to fetch telemetry', err);
-      }
+    let currentLap = 1;
+    
+    const generateLapData = (lapNum: number) => {
+      // Random stress between 1 and 9
+      const lapStress = Math.floor(Math.random() * 9) + 1;
+      // If stress is higher, lap time is generally higher (worse)
+      const baseTime = 83.500;
+      const penalty = (lapStress / 10) * 2.0; // up to 2 seconds worse
+      const randomNoise = (Math.random() * 1.5) - 0.5; // -0.5 to 1.0
+      const lapTime = baseTime + penalty + randomNoise;
+      
+      return {
+        lap: lapNum,
+        lap_time: Number(lapTime.toFixed(3)),
+        stress_score: lapStress
+      };
     };
-    fetchTelemetry();
-    const interval = setInterval(fetchTelemetry, 5000);
+
+    const initialData = [];
+    // Generate last 20 laps
+    for (let i = 0; i < 20; i++) {
+      initialData.push(generateLapData(currentLap++));
+    }
+    
+    setData(initialData);
+
+    // Simulate incoming live lap data every 4 seconds
+    const interval = setInterval(() => {
+      setData(prevData => {
+        const newData = [...prevData.slice(1)];
+        newData.push(generateLapData(currentLap++));
+        return newData;
+      });
+    }, 4000);
+
     return () => clearInterval(interval);
   }, []);
 

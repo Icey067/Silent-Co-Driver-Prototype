@@ -22,7 +22,7 @@ interface AuthScreenProps {
   onNavigate?: (page: string) => void;
 }
 
-const AuthScreen: React.FC<AuthScreenProps> = ({ onLogin }) => {
+const AuthScreen: React.FC<AuthScreenProps> = ({ onLogin, onDemo }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const heroRef = useRef<HTMLDivElement>(null);
   const authCardRef = useRef<HTMLDivElement>(null);
@@ -165,7 +165,7 @@ const AuthScreen: React.FC<AuthScreenProps> = ({ onLogin }) => {
             {/* Quick Actions */}
             <div className="hero-cta mt-10 flex flex-wrap items-center justify-center gap-4">
               <button
-                onClick={onLogin}
+                onClick={onDemo}
                 className="px-8 py-4 rounded-xl bg-lime-400 hover:bg-lime-300 text-black font-mono font-bold text-sm tracking-wider uppercase transition-all duration-300 transform hover:scale-105 shadow-xl shadow-lime-500/20 flex items-center gap-2.5"
               >
                 <Sparkles className="w-4 h-4" />
@@ -413,7 +413,7 @@ const AuthScreen: React.FC<AuthScreenProps> = ({ onLogin }) => {
 
               <button
                 type="button"
-                onClick={onLogin}
+                onClick={onDemo}
                 className="w-full py-2.5 rounded-xl glass-badge hover:border-lime-400/50 text-lime-400 font-mono text-xs uppercase tracking-wider transition-colors flex items-center justify-center gap-2"
               >
                 <Sparkles className="w-3.5 h-3.5" />

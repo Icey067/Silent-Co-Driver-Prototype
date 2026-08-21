@@ -43,32 +43,47 @@ interface ContactPageProps {
   onBack: () => void;
 }
 
-export const ContactPage: React.FC<ContactPageProps> = ({ onBack }) => (
-  <PageLayout title="Contact" onBack={onBack}>
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
-      <div className="bg-black/40 backdrop-blur-md border border-white/10 p-8 rounded-xl">
-        <p className="text-sm leading-relaxed text-white/80 mb-8">
-          Ready to equip your pit wall with the ultimate tactical advantage? Reach out to our deployment team for a private consultation.
-        </p>
-        <div className="space-y-4 text-xs">
-          <div className="flex items-center gap-4 text-white/60">
-            <Mail className="w-4 h-4 text-lime-400" />
-            <span>deployment@silentcodriver.com</span>
-          </div>
-          <div className="flex items-center gap-4 text-white/60">
-            <MapPin className="w-4 h-4 text-lime-400" />
-            <span>Silverstone Innovation Center, UK</span>
+export const ContactPage: React.FC<ContactPageProps> = ({ onBack }) => {
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    const team = formData.get('team') as string;
+    const email = formData.get('email') as string;
+    const details = formData.get('details') as string;
+    
+    const subject = encodeURIComponent(`Inquiry from ${team || 'Web Form'}`);
+    const body = encodeURIComponent(`Team: ${team}\nEmail: ${email}\n\nDetails:\n${details}`);
+    
+    window.location.href = `mailto:silentcodriver@gmail.com?subject=${subject}&body=${body}`;
+  };
+
+  return (
+    <PageLayout title="Contact" onBack={onBack}>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
+        <div className="bg-black/40 backdrop-blur-md border border-white/10 p-8 rounded-xl">
+          <p className="text-sm leading-relaxed text-white/80 mb-8">
+            Ready to equip your pit wall with the ultimate tactical advantage? Reach out to our deployment team for a private consultation.
+          </p>
+          <div className="space-y-4 text-xs">
+            <a href="mailto:silentcodriver@gmail.com" className="flex items-center gap-4 text-white/60 hover:text-lime-400 transition-colors">
+              <Mail className="w-4 h-4 text-lime-400" />
+              <span>silentcodriver@gmail.com</span>
+            </a>
+            <div className="flex items-center gap-4 text-white/60">
+              <MapPin className="w-4 h-4 text-lime-400" />
+              <span>Silverstone Innovation Center, UK</span>
+            </div>
           </div>
         </div>
+        <form className="space-y-4 bg-black/40 backdrop-blur-md border border-white/10 p-8 rounded-xl flex flex-col" onSubmit={handleSubmit}>
+          <input name="team" type="text" required placeholder="Team Name" className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-xs focus:outline-none focus:border-lime-400 transition-colors" />
+          <input name="email" type="email" required placeholder="Official Email" className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-xs focus:outline-none focus:border-lime-400 transition-colors" />
+          <textarea name="details" required placeholder="Inquiry Details" rows={4} className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-xs focus:outline-none focus:border-lime-400 transition-colors custom-scrollbar" />
+          <button type="submit" className="mt-auto bg-lime-500 hover:bg-lime-400 text-black font-bold uppercase tracking-widest text-xs px-6 py-3 rounded-lg w-full transition-colors">
+            Send Inquiry
+          </button>
+        </form>
       </div>
-      <form className="space-y-4 bg-black/40 backdrop-blur-md border border-white/10 p-8 rounded-xl flex flex-col" onSubmit={(e) => { e.preventDefault(); alert('Message sent!'); }}>
-        <input type="text" placeholder="Team Name" className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-xs focus:outline-none focus:border-lime-400 transition-colors" />
-        <input type="email" placeholder="Official Email" className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-xs focus:outline-none focus:border-lime-400 transition-colors" />
-        <textarea placeholder="Inquiry Details" rows={4} className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-xs focus:outline-none focus:border-lime-400 transition-colors custom-scrollbar" />
-        <button className="mt-auto bg-lime-500 hover:bg-lime-400 text-black font-bold uppercase tracking-widest text-xs px-6 py-3 rounded-lg w-full transition-colors">
-          Send Inquiry
-        </button>
-      </form>
-    </div>
-  </PageLayout>
-);
+    </PageLayout>
+  );
+};
