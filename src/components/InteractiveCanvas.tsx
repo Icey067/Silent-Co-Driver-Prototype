@@ -261,7 +261,7 @@ export const InteractiveCanvas: React.FC<InteractiveCanvasProps> = ({
         <CameraRig />
 
         {/* 3D Model Stage with Float Breathing */}
-        <group ref={f1StageRef} position={[0, -0.2, 0]} rotation={[0.08, -0.45, 0]}>
+        <group ref={f1StageRef} position={[0.4, -0.2, 0]} rotation={[0.08, -0.45, 0]}>
           <Float speed={1.8} rotationIntensity={0.12} floatIntensity={0.25}>
             <ProceduralF1Car />
           </Float>
