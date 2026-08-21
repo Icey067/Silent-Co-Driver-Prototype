@@ -170,7 +170,7 @@ ${radioHistory.map(h => `Lap ${h.lap}: Status=${h.status}, Stress=${h.stress_sco
 
       <div className="absolute top-0 inset-x-0 h-px bg-white/10 z-10" />
 
-      <div className="relative z-10 max-w-7xl mx-auto w-full flex flex-col h-full min-h-0">
+      <div className="relative z-10 max-w-[1800px] mx-auto w-full flex flex-col h-full min-h-0">
         <div
           ref={headerRef}
           className="flex flex-col md:flex-row items-start md:items-center justify-between mb-4 pb-4 border-b border-white/10 will-change-transform flex-none"

@@ -31,8 +31,69 @@ const UnifiedDriverPanel: React.FC<Props> = ({
   const [loading, setLoading] = useState(false);
   const [flagged, setFlagged] = useState<'confirmed' | 'incorrect' | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [isRecording, setIsRecording] = useState(false);
   const waveformRef = useRef<HTMLDivElement>(null);
   const wavesurfer = useRef<WaveSurfer | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<BlobPart[]>([]);
+
+  const toggleRecording = async () => {
+    if (isRecording) {
+      if (mediaRecorderRef.current) {
+        mediaRecorderRef.current.stop();
+      }
+      setIsRecording(false);
+    } else {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const mediaRecorder = new MediaRecorder(stream);
+        mediaRecorderRef.current = mediaRecorder;
+        audioChunksRef.current = [];
+
+        mediaRecorder.ondataavailable = (event) => {
+          if (event.data.size > 0) {
+            audioChunksRef.current.push(event.data);
+          }
+        };
+
+        mediaRecorder.onstop = async () => {
+          const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+          const audioFile = new File([audioBlob], 'live_recording.webm', { type: 'audio/webm' });
+          
+          setSelectedFile(audioFile);
+          
+          const url = URL.createObjectURL(audioBlob);
+          if (wavesurfer.current) {
+            wavesurfer.current.load(url);
+          }
+
+          setLoading(true);
+          try {
+            const formData = new FormData();
+            formData.append('file', audioFile);
+            const res = await axios.post(`/api/analyze-radio`, formData, {
+              headers: { 'Content-Type': 'multipart/form-data' },
+            });
+            setFlagged(null);
+            onAnalysisResult(res.data);
+          } catch (err: any) {
+            console.error('Error analyzing live audio:', err);
+            alert('Failed to analyze live audio.');
+          } finally {
+            setLoading(false);
+          }
+          
+          stream.getTracks().forEach(track => track.stop());
+        };
+
+        mediaRecorder.start();
+        setIsRecording(true);
+      } catch (err) {
+        console.error('Error accessing microphone:', err);
+        alert('Could not access microphone.');
+      }
+    }
+  };
 
   useEffect(() => {
     if (waveformRef.current) {
@@ -81,8 +142,7 @@ const UnifiedDriverPanel: React.FC<Props> = ({
       const baseUrl = '/api';
       const res = await axios.post(`${baseUrl}/analyze-radio`, formData, {
         headers: { 
-          'Content-Type': 'multipart/form-data',
-          'ngrok-skip-browser-warning': 'true'
+          'Content-Type': 'multipart/form-data'
         },
       });
       setFlagged(null);
@@ -190,7 +250,7 @@ const UnifiedDriverPanel: React.FC<Props> = ({
 
       {/* audio file picker and analyze button */}
       {!isDemo ? (
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <label className="flex-1 flex items-center gap-3 border border-white/10 rounded-lg p-2 cursor-pointer hover:border-white/20 transition-colors bg-white/5">
             <Upload className="w-4 h-4 text-white/70 ml-1" />
             <span className="text-xs text-white/80 truncate flex-1 font-mono">
@@ -214,6 +274,20 @@ const UnifiedDriverPanel: React.FC<Props> = ({
           >
             {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />}
             {loading ? 'SYNC...' : 'ANALYZE'}
+          </button>
+          
+          <button
+            title="Live Audio Stream"
+            onClick={toggleRecording}
+            disabled={loading && !isRecording}
+            className={`flex-none flex items-center justify-center gap-2 px-4 py-2 rounded-lg font-bold text-xs tracking-widest uppercase transition-all ${
+              isRecording
+                ? 'text-red-400 bg-red-500/10 border border-red-500/50 hover:bg-red-500/20'
+                : 'text-white/80 bg-white/5 border border-white/10 hover:bg-white/10'
+            }`}
+          >
+            <span className={`w-2 h-2 rounded-full ${isRecording ? 'bg-red-500 animate-pulse' : 'bg-red-500/50'}`} />
+            {isRecording ? 'STOP' : 'LIVE'}
           </button>
         </div>
       ) : (
@@ -293,17 +367,6 @@ const UnifiedDriverPanel: React.FC<Props> = ({
         </div>
       </div>
 
-      {/* radio transcript display */}
-      <div className="border border-white/10 rounded-lg p-3 bg-white/[0.02]">
-        <p className="text-[9px] uppercase tracking-[0.4em] text-white/50 font-mono mb-2 flex items-center gap-2">
-          <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ backgroundColor: stressColor }} />
-          Radio Comm
-        </p>
-        <p className="text-sm text-white/90 leading-relaxed font-mono">
-          {renderTranscript()}
-        </p>
-      </div>
-
       {/* AI Recommended Response */}
       {recommendedResponse && (
         <div className="border border-blue-500/20 rounded-lg p-3 bg-blue-500/5">
@@ -316,6 +379,17 @@ const UnifiedDriverPanel: React.FC<Props> = ({
           </p>
         </div>
       )}
+
+      {/* radio transcript display */}
+      <div className="border border-white/10 rounded-lg p-3 bg-white/[0.02]">
+        <p className="text-[9px] uppercase tracking-[0.4em] text-white/50 font-mono mb-2 flex items-center gap-2">
+          <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ backgroundColor: stressColor }} />
+          Radio Comm
+        </p>
+        <p className="text-sm text-white/90 leading-relaxed font-mono">
+          {renderTranscript()}
+        </p>
+      </div>
     </div>
   );
 };

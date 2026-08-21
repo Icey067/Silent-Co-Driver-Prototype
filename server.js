@@ -38,7 +38,7 @@ async function startServer() {
     dest: 'uploads/',
     limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
     fileFilter: (req, file, cb) => {
-      if (file.mimetype === 'audio/wav' || file.mimetype === 'audio/mpeg') {
+      if (file.mimetype.startsWith('audio/')) {
         cb(null, true);
       } else {
         cb(new Error('Invalid file type'));
