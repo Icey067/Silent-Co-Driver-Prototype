@@ -26,7 +26,15 @@ const formatTime = (seconds: number) => {
 const TelemetryChart: React.FC<Props> = ({ stressScore = 0 }) => {
   const [data, setData] = useState<any[]>([]);
 
+  const [sectors, setSectors] = useState({
+    s1: 28.412,
+    s2: 35.918,
+    s3: 24.387,
+    s2Diff: 0.8
+  });
+
   useEffect(() => {
+    // Simulate incoming live lap data every 4 seconds
     let currentLap = 1;
     
     const generateLapData = (lapNum: number) => {
@@ -53,7 +61,6 @@ const TelemetryChart: React.FC<Props> = ({ stressScore = 0 }) => {
     
     setData(initialData);
 
-    // Simulate incoming live lap data every 4 seconds
     const interval = setInterval(() => {
       setData(prevData => {
         const newData = [...prevData.slice(1)];
@@ -62,6 +69,19 @@ const TelemetryChart: React.FC<Props> = ({ stressScore = 0 }) => {
       });
     }, 4000);
 
+    return () => clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    // Simulate live sector data changing every 2.5 seconds
+    const interval = setInterval(() => {
+      setSectors({
+        s1: 28.0 + Math.random() * 1.5,
+        s2: 35.0 + Math.random() * 2.0,
+        s3: 24.0 + Math.random() * 1.5,
+        s2Diff: (Math.random() * 1.5) - 0.5
+      });
+    }, 2500);
     return () => clearInterval(interval);
   }, []);
 
@@ -125,17 +145,19 @@ const TelemetryChart: React.FC<Props> = ({ stressScore = 0 }) => {
             <div className="w-full flex items-center justify-between border border-white/10 rounded-lg bg-white/5 overflow-hidden">
               <div className="flex-1 px-3 py-1.5 border-r border-white/10 flex flex-col items-center">
                 <span className="text-[9px] uppercase tracking-widest text-white/40 font-mono mb-0.5">Sector 1</span>
-                <span className="text-xs font-mono text-white/90">28.412</span>
+                <span className="text-xs font-mono text-white/90">{sectors.s1.toFixed(3)}</span>
               </div>
-              <div className="flex-1 px-3 py-1.5 border-r border-white/10 flex flex-col items-center bg-red-500/10">
-                <span className="text-[9px] uppercase tracking-widest text-red-400/60 font-mono mb-0.5 flex items-center gap-1">
-                  Sector 2 <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
+              <div className={`flex-1 px-3 py-1.5 border-r border-white/10 flex flex-col items-center ${sectors.s2Diff > 0 ? 'bg-red-500/10' : 'bg-green-500/10'}`}>
+                <span className={`text-[9px] uppercase tracking-widest font-mono mb-0.5 flex items-center gap-1 ${sectors.s2Diff > 0 ? 'text-red-400/60' : 'text-green-400/60'}`}>
+                  Sector 2 <span className={`w-1.5 h-1.5 rounded-full animate-pulse ${sectors.s2Diff > 0 ? 'bg-red-500' : 'bg-green-500'}`} />
                 </span>
-                <span className="text-xs font-mono text-red-400">35.918 <span className="text-[9px] opacity-70">(+0.8s)</span></span>
+                <span className={`text-xs font-mono ${sectors.s2Diff > 0 ? 'text-red-400' : 'text-green-400'}`}>
+                  {sectors.s2.toFixed(3)} <span className="text-[9px] opacity-70">({sectors.s2Diff > 0 ? '+' : ''}{sectors.s2Diff.toFixed(3)}s)</span>
+                </span>
               </div>
               <div className="flex-1 px-3 py-1.5 flex flex-col items-center">
                 <span className="text-[9px] uppercase tracking-widest text-white/40 font-mono mb-0.5">Sector 3</span>
-                <span className="text-xs font-mono text-white/90">24.387</span>
+                <span className="text-xs font-mono text-white/90">{sectors.s3.toFixed(3)}</span>
               </div>
             </div>
           </div>
