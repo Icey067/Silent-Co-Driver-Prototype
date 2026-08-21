@@ -282,14 +282,82 @@ const AuthScreen: React.FC<AuthScreenProps> = ({ onLogin, onDemo }) => {
               </p>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-6 max-w-3xl">
-              {['TEAM 1', 'TEAM 2', 'TEAM 3', 'TEAM 4', 'TEAM 5', 'TEAM 6'].map((teamName) => (
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-6 max-w-4xl mx-auto w-full">
+              {[
+                {
+                  name: 'Red Bull Racing',
+                  hoverColor: 'group-hover:text-blue-500',
+                  borderColor: 'hover:border-blue-500/50',
+                  logo: (
+                    <svg viewBox="0 0 24 24" fill="currentColor" className="w-10 h-10 mb-3 opacity-30 group-hover:opacity-100 transition-opacity duration-500">
+                      <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
+                  )
+                },
+                {
+                  name: 'Mercedes-AMG',
+                  hoverColor: 'group-hover:text-teal-400',
+                  borderColor: 'hover:border-teal-400/50',
+                  logo: (
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" className="w-10 h-10 mb-3 opacity-30 group-hover:opacity-100 transition-opacity duration-500">
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2 L12 12 L3.5 17 M12 12 L20.5 17" />
+                    </svg>
+                  )
+                },
+                {
+                  name: 'Scuderia Ferrari',
+                  hoverColor: 'group-hover:text-red-500',
+                  borderColor: 'hover:border-red-500/50',
+                  logo: (
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" className="w-10 h-10 mb-3 opacity-30 group-hover:opacity-100 transition-opacity duration-500">
+                      <path d="M5 2h14v10c0 5-7 10-7 10S5 17 5 12V2z" />
+                      <path d="M12 6c-2 0-3 2-3 4s1 2 2 4c-1 0-2 1-2 2h6c0-1-1-2-2-2 1-2 2-2 2-4s-1-4-3-4z" />
+                    </svg>
+                  )
+                },
+                {
+                  name: 'Alpine',
+                  hoverColor: 'group-hover:text-blue-400',
+                  borderColor: 'hover:border-blue-400/50',
+                  logo: (
+                    <svg viewBox="0 0 24 24" fill="currentColor" className="w-10 h-10 mb-3 opacity-30 group-hover:opacity-100 transition-opacity duration-500">
+                      <path d="M12 3L2 21h6l4-7 4 7h6L12 3z" />
+                    </svg>
+                  )
+                },
+                {
+                  name: 'Williams',
+                  hoverColor: 'group-hover:text-sky-300',
+                  borderColor: 'hover:border-sky-300/50',
+                  logo: (
+                    <svg viewBox="0 0 24 24" fill="currentColor" className="w-10 h-10 mb-3 opacity-30 group-hover:opacity-100 transition-opacity duration-500">
+                      <path d="M2 4l3 16h4l3-10 3 10h4L22 4h-4l-2 10-3-10h-2l-3 10-2-10H2z" />
+                    </svg>
+                  )
+                },
+                {
+                  name: 'Audi',
+                  hoverColor: 'group-hover:text-gray-200',
+                  borderColor: 'hover:border-gray-200/50',
+                  logo: (
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-14 h-10 mb-3 opacity-30 group-hover:opacity-100 transition-opacity duration-500">
+                      <circle cx="5" cy="12" r="3.5" />
+                      <circle cx="9.6" cy="12" r="3.5" />
+                      <circle cx="14.2" cy="12" r="3.5" />
+                      <circle cx="18.8" cy="12" r="3.5" />
+                    </svg>
+                  )
+                }
+              ].map((team) => (
                 <div
-                  key={teamName}
-                  className="group h-28 border border-white/10 bg-black/40 backdrop-blur-xl rounded-2xl flex items-center justify-center hover:border-lime-400/50 hover:bg-white/5 transition-all duration-300 shadow-lg cursor-default"
+                  key={team.name}
+                  className={`group h-32 border border-white/10 bg-black/40 backdrop-blur-xl rounded-2xl flex flex-col items-center justify-center hover:bg-white/5 transition-all duration-500 shadow-lg cursor-default ${team.borderColor}`}
                 >
-                  <span className="text-white/30 group-hover:text-lime-300 font-mono font-bold uppercase tracking-widest text-sm transition-colors">
-                    {teamName}
+                  {team.logo}
+                  <span className={`text-white/30 font-mono font-bold uppercase tracking-widest text-xs transition-colors duration-500 ${team.hoverColor}`}>
+                    {team.name}
                   </span>
                 </div>
               ))}
