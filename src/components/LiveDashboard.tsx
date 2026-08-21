@@ -190,14 +190,14 @@ ${radioHistory.map(h => `Lap ${h.lap}: Status=${h.status}, Stress=${h.stress_sco
               <div className="flex items-center gap-2">
                 <span className="text-[10px] text-white/40 font-mono">Resting</span>
                 <div className="w-32 h-1.5 bg-black/60 rounded-full overflow-hidden flex">
-                  <div className={`h-full bg-green-500/80 w-1/4 transition-opacity duration-500 ${(analysisResult?.stress_score ?? 0) < 4 ? 'opacity-100' : 'opacity-20'}`} />
-                  <div className={`h-full bg-yellow-500/80 w-1/4 transition-opacity duration-500 ${(analysisResult?.stress_score ?? 0) >= 4 && (analysisResult?.stress_score ?? 0) < 7 ? 'opacity-100' : 'opacity-20'}`} />
-                  <div className={`h-full bg-red-500/80 w-1/2 transition-opacity duration-500 ${(analysisResult?.stress_score ?? 0) >= 7 ? 'opacity-100' : 'opacity-20'}`} />
+                  <div className={`h-full bg-green-500/80 w-1/4 transition-opacity duration-500 ${Number(analysisResult?.stress_score ?? 0) < 4 ? 'opacity-100' : 'opacity-20'}`} />
+                  <div className={`h-full bg-yellow-500/80 w-1/4 transition-opacity duration-500 ${Number(analysisResult?.stress_score ?? 0) >= 4 && Number(analysisResult?.stress_score ?? 0) < 7 ? 'opacity-100' : 'opacity-20'}`} />
+                  <div className={`h-full bg-red-500/80 w-1/2 transition-opacity duration-500 ${Number(analysisResult?.stress_score ?? 0) >= 7 ? 'opacity-100' : 'opacity-20'}`} />
                 </div>
                 <span className="text-[10px] text-white/40 font-mono">Aggressive</span>
               </div>
-              <span className={`text-[9px] ${(analysisResult?.stress_score ?? 0) >= 7 ? 'text-red-400' : (analysisResult?.stress_score ?? 0) >= 4 ? 'text-yellow-400' : 'text-green-400'} mt-1 uppercase font-mono transition-colors duration-500`}>
-                Current Profile: {(analysisResult?.stress_score ?? 0) >= 7 ? 'Aggressive' : (analysisResult?.stress_score ?? 0) >= 4 ? 'Stressed' : 'Calm'} (Base {((analysisResult?.stress_score || analysisResult?.stress_score === 0) ? analysisResult.stress_score : 2.5).toFixed(1)})
+              <span className={`text-[9px] ${Number(analysisResult?.stress_score ?? 0) >= 7 ? 'text-red-400' : Number(analysisResult?.stress_score ?? 0) >= 4 ? 'text-yellow-400' : 'text-green-400'} mt-1 uppercase font-mono transition-colors duration-500`}>
+                Current Profile: {Number(analysisResult?.stress_score ?? 0) >= 7 ? 'Aggressive' : Number(analysisResult?.stress_score ?? 0) >= 4 ? 'Stressed' : 'Calm'} (Base {Number(analysisResult?.stress_score ?? 2.5).toFixed(1)})
               </span>
             </div>
           </div>

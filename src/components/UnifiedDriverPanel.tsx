@@ -71,9 +71,7 @@ const UnifiedDriverPanel: React.FC<Props> = ({
           try {
             const formData = new FormData();
             formData.append('file', audioFile);
-            const res = await axios.post(`/api/analyze-radio`, formData, {
-              headers: { 'Content-Type': 'multipart/form-data' },
-            });
+            const res = await axios.post(`/api/analyze-radio`, formData);
             setFlagged(null);
             onAnalysisResult(res.data);
           } catch (err: any) {
@@ -140,11 +138,7 @@ const UnifiedDriverPanel: React.FC<Props> = ({
     formData.append('file', selectedFile);
     try {
       const baseUrl = '/api';
-      const res = await axios.post(`${baseUrl}/analyze-radio`, formData, {
-        headers: { 
-          'Content-Type': 'multipart/form-data'
-        },
-      });
+      const res = await axios.post(`${baseUrl}/analyze-radio`, formData);
       setFlagged(null);
       onAnalysisResult(res.data);
     } catch (err: any) {
@@ -227,9 +221,7 @@ const UnifiedDriverPanel: React.FC<Props> = ({
       
       const formData = new FormData();
       formData.append('file', file);
-      const res = await axios.post(`/api/analyze-radio`, formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
+      const res = await axios.post(`/api/analyze-radio`, formData);
       setFlagged(null);
       onAnalysisResult(res.data);
     } catch (err: any) {
@@ -332,7 +324,7 @@ const UnifiedDriverPanel: React.FC<Props> = ({
               />
             </svg>
             <div className="absolute inset-0 flex items-center justify-center">
-              <span className="text-lg font-black text-white">{stressScore || '—'}</span>
+              <span className="text-lg font-black text-white">{stressScore !== undefined && stressScore !== null ? Number(stressScore) : '—'}</span>
             </div>
           </div>
           <div>

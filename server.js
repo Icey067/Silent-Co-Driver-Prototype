@@ -36,14 +36,7 @@ async function startServer() {
 
   const upload = multer({
     dest: 'uploads/',
-    limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
-    fileFilter: (req, file, cb) => {
-      if (file.mimetype.startsWith('audio/')) {
-        cb(null, true);
-      } else {
-        cb(new Error('Invalid file type'));
-      }
-    }
+    limits: { fileSize: 50 * 1024 * 1024 }, // 50MB limit
   });
 
   app.get('/api/telemetry', (req, res) => {
@@ -86,7 +79,7 @@ Analyze the driver's radio audio to determine their state and needs.
 You must return a JSON object that exactly matches the following schema:
 {
   "transcript": "string (transcription of the audio)",
-  "stress_score": "integer between 0 and 10 based on loudness and tone",
+  "stress_score": "integer between 0 and 10 based on negative stress, anger, and panic (0 is calm/happy, 10 is extreme negative stress)",
   "status": "string (e.g., Calm, Stressed, Frustrated, Panicking, Tired)",
   "confidence_score": "integer between 0 and 100 based on the audio transcription cues",
   "driver_feedback_category": "string (e.g., Setup, Tires, Traffic, Information)",
@@ -98,9 +91,14 @@ You must return a JSON object that exactly matches the following schema:
 }
 Output strictly the JSON object.`;
 
+      let mimeType = req.file.mimetype || 'audio/wav';
+      if (mimeType === 'application/octet-stream' || mimeType.startsWith('video/')) {
+        mimeType = 'audio/webm'; // fallback for media recorder & blob uploads
+      }
+      
       const audioData = {
         inlineData: {
-          mimeType: req.file.mimetype || 'audio/wav',
+          mimeType: mimeType,
           data: fileBytes.toString('base64')
         }
       };
