@@ -50,7 +50,7 @@ function App() {
   };
 
   return (
-    <div className="bg-black text-lime-400 font-sans overflow-x-hidden min-h-screen">
+    <div className="bg-black text-lime-400 font-sans min-h-screen">
       {!isDashboard && (
         <Navbar 
           currentView={view} 
@@ -67,7 +67,7 @@ function App() {
           exit="out"
           variants={pageVariants}
           transition={{ duration: 0.3 }}
-          className="h-full w-full"
+          className="w-full"
         >
           {view === 'auth' && (
             <AuthScreen 

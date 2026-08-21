@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import f1Logo from '../../assets/f1 icon-1.jpg';
+import f1Logo from '../assets/f1 icon-1.jpg';
+import { Sparkles } from 'lucide-react';
 
 interface NavbarProps {
   currentView: string;
@@ -8,70 +9,98 @@ interface NavbarProps {
 }
 
 const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigate, onDemo }) => {
-  const [isHidden, setIsHidden] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
 
   useEffect(() => {
-    let lastScrollY = 0;
-    
-    const handleScroll = (e: Event) => {
-      const target = e.target as HTMLElement | Window;
-      const currentScrollY = target === window ? window.scrollY : (target as HTMLElement).scrollTop;
-      
-      if (currentScrollY > lastScrollY && currentScrollY > 50) {
-        setIsHidden(true); // scrolling down
-      } else {
-        setIsHidden(false); // scrolling up or at top
-      }
-      
-      lastScrollY = currentScrollY;
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 40);
     };
-    
-    // We check the scroll-container from AuthScreen
-    const container = document.getElementById('scroll-container');
-    if (container) {
-      container.addEventListener('scroll', handleScroll, { passive: true });
-    }
+
     window.addEventListener('scroll', handleScroll, { passive: true });
-    
-    return () => {
-      if (container) {
-        container.removeEventListener('scroll', handleScroll);
-      }
-      window.removeEventListener('scroll', handleScroll);
-    };
-  }, [currentView]);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  const scrollTo = (id: string) => {
+    if (currentView !== 'auth') {
+      onNavigate('auth');
+      setTimeout(() => {
+        const el = document.getElementById(id);
+        if (el) el.scrollIntoView({ behavior: 'smooth' });
+      }, 100);
+    } else {
+      const el = document.getElementById(id);
+      if (el) el.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
 
   return (
-    <nav className={`fixed top-0 left-0 w-full z-50 px-6 lg:px-12 py-6 flex items-center justify-between pointer-events-auto transition-all duration-500 ease-in-out ${isHidden ? '-translate-y-full opacity-0' : 'translate-y-0 opacity-100'}`}>
-      <div 
-        className="flex items-center gap-3 cursor-pointer group"
-        onClick={() => onNavigate('auth')}
+    <header className="fixed top-0 left-0 w-full z-50 px-6 md:px-12 py-4 pointer-events-none transition-all duration-300">
+      <div
+        className={`max-w-7xl mx-auto flex items-center justify-between p-3.5 px-6 rounded-2xl pointer-events-auto transition-all duration-500 ${
+          isScrolled
+            ? 'glass-panel shadow-2xl border-white/15'
+            : 'bg-black/20 backdrop-blur-sm border border-transparent'
+        }`}
       >
-        <img 
-          src={f1Logo} 
-          alt="Silent Co-Driver Icon" 
-          className="w-8 h-8 object-cover rounded group-hover:opacity-80 transition-opacity"
-        />
-        <span className="font-black tracking-tighter uppercase text-white">Silent Co-Driver</span>
-      </div>
-      
-      <div className="hidden md:flex items-center gap-8 text-xs font-mono uppercase tracking-widest text-slate-400">
-        <button 
-          onClick={() => onNavigate('contact')} 
-          className={`transition-colors uppercase tracking-widest ${
-            currentView === 'contact' ? 'text-lime-400 font-bold' : 'hover:text-lime-400'
-          }`}
+        {/* Brand */}
+        <div
+          className="flex items-center gap-3 cursor-pointer group"
+          onClick={() => onNavigate('auth')}
         >
-          Contact
-        </button>
-        <button 
-          onClick={onDemo}
-          className="border border-lime-500/50 text-lime-400 hover:bg-lime-500 hover:text-black transition-colors px-4 py-2 rounded-lg font-bold uppercase"
-        >
-          Try Demo
-        </button>
+          <div className="relative">
+            <img
+              src={f1Logo}
+              alt="Silent Co-Driver Emblem"
+              className="w-8 h-8 object-cover rounded-lg border border-lime-400/40 group-hover:scale-105 transition-transform"
+            />
+            <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-lime-400 animate-ping" />
+          </div>
+          <div className="flex flex-col">
+            <span className="font-black tracking-wider uppercase text-sm text-white font-mono flex items-center gap-1.5">
+              SILENT CO-DRIVER
+            </span>
+            <span className="text-[9px] font-mono text-lime-400/80 tracking-widest uppercase">
+              AI PIT-WALL OS
+            </span>
+          </div>
+        </div>
+
+        {/* Links */}
+        <nav className="hidden md:flex items-center gap-8 text-xs font-mono tracking-widest text-slate-300">
+          <button
+            onClick={() => scrollTo('acoustic-pipeline')}
+            className="hover:text-lime-400 transition-colors uppercase"
+          >
+            DSP Pipeline
+          </button>
+          <button
+            onClick={() => scrollTo('intelligence-stage')}
+            className="hover:text-lime-400 transition-colors uppercase"
+          >
+            Tactical AI
+          </button>
+          <button
+            onClick={() => onNavigate('contact')}
+            className={`transition-colors uppercase ${
+              currentView === 'contact' ? 'text-lime-400 font-bold' : 'hover:text-lime-400'
+            }`}
+          >
+            Contact
+          </button>
+        </nav>
+
+        {/* Action Button */}
+        <div className="flex items-center gap-3">
+          <button
+            onClick={onDemo}
+            className="px-4 py-2 rounded-xl bg-lime-400 hover:bg-lime-300 text-black font-mono font-bold text-xs uppercase tracking-wider transition-all duration-300 transform hover:scale-105 shadow-md shadow-lime-500/20 flex items-center gap-2"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Launch Terminal</span>
+          </button>
+        </div>
       </div>
-    </nav>
+    </header>
   );
 };
 

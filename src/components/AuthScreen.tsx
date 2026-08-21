@@ -1,60 +1,66 @@
-import React, { useRef, useEffect, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import { useGSAP } from '@gsap/react';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { auth } from '../lib/firebase';
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
-import { Cpu, Shield, Zap } from 'lucide-react';
+import {
+  Activity,
+  Radio,
+  Sparkles,
+  ChevronDown,
+  ArrowRight,
+  Gauge
+} from 'lucide-react';
+import InteractiveCanvas from './InteractiveCanvas';
+
+gsap.registerPlugin(ScrollTrigger);
 
 interface AuthScreenProps {
   onLogin: () => void;
-  // These props are kept for compatibility with App.tsx but no longer used in the component body
   onDemo?: () => void;
   onNavigate?: (page: string) => void;
 }
 
 const AuthScreen: React.FC<AuthScreenProps> = ({ onLogin }) => {
   const containerRef = useRef<HTMLDivElement>(null);
-  const textRef = useRef<HTMLDivElement>(null);
-  const formRef = useRef<HTMLDivElement>(null);
-  const overlayRef = useRef<HTMLDivElement>(null);
-  
+  const heroRef = useRef<HTMLDivElement>(null);
+  const authCardRef = useRef<HTMLDivElement>(null);
+
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  useGSAP(() => {
-    const tl = gsap.timeline({ defaults: { ease: 'power4.out' } });
+  // GSAP Entrance & Scroll Animations
+  useGSAP(
+    () => {
+      const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
 
-    gsap.set(overlayRef.current, { opacity: 1 });
-    gsap.set(textRef.current, { opacity: 0, x: -40 });
-    gsap.set(formRef.current, { opacity: 0, x: 40 });
+      tl.from('.hero-badge', { opacity: 0, y: -20, duration: 0.8 })
+        .from('.hero-title-1', { opacity: 0, y: 40, duration: 1.0 }, '-=0.5')
+        .from('.hero-title-2', { opacity: 0, y: 40, duration: 1.0 }, '-=0.8')
+        .from('.hero-sub', { opacity: 0, y: 30, duration: 0.8 }, '-=0.6')
+        .from('.hero-cta', { opacity: 0, scale: 0.95, duration: 0.8 }, '-=0.5');
 
-    tl.to(overlayRef.current, {
-      opacity: 0,
-      duration: 1.5,
-      ease: 'power2.inOut',
-    })
-    .to(textRef.current, { opacity: 1, x: 0, duration: 1.2 }, '-=1.0')
-    .to(formRef.current, { opacity: 1, x: 0, duration: 1.2 }, '-=1.0');
-  }, { scope: containerRef });
-
-  useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      const x = (e.clientX / window.innerWidth - 0.5) * 16;
-      const y = (e.clientY / window.innerHeight - 0.5) * 16;
-      gsap.to('.hero-video-layer', {
-        x: x * -0.4,
-        y: y * -0.4,
-        duration: 2.0,
-        ease: 'power2.out',
-        overwrite: 'auto',
+      // Scroll reveals for sections
+      gsap.utils.toArray<HTMLElement>('.reveal-section').forEach((section) => {
+        gsap.from(section, {
+          opacity: 0,
+          y: 60,
+          duration: 1,
+          ease: 'power2.out',
+          scrollTrigger: {
+            trigger: section,
+            start: 'top 75%',
+            toggleActions: 'play none none reverse',
+          },
+        });
       });
-    };
-    window.addEventListener('mousemove', handleMouseMove);
-    return () => window.removeEventListener('mousemove', handleMouseMove);
-  }, []);
+    },
+    { scope: containerRef }
+  );
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -69,211 +75,301 @@ const AuthScreen: React.FC<AuthScreenProps> = ({ onLogin }) => {
       }
       onLogin();
     } catch (err: any) {
-      console.error(err);
-      setError(err.message || 'Authentication failed.');
+      setError(err.message || 'Authentication failed. Please verify credentials.');
     } finally {
       setLoading(false);
     }
   };
 
+  const scrollToSection = (id: string) => {
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({ behavior: 'smooth' });
+  };
+
   return (
-    <div id="scroll-container" className="w-full h-screen overflow-y-auto overflow-x-hidden snap-y snap-mandatory bg-black">
-      {/* HERO SECTION */}
-      <section
-        ref={containerRef}
-        className="relative w-full h-screen snap-start shrink-0 overflow-hidden bg-black flex items-center justify-center"
-      >
-        <div className="hero-video-layer absolute inset-0 scale-110">
-          <img
-            src="/f1bg.png"
-            alt="F1 Car Background"
-            className="w-full h-full object-cover opacity-30 select-none"
-            draggable={false}
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-black via-black/80 to-transparent" />
-          <div className="absolute inset-0 bg-black/40" />
+    <div ref={containerRef} className="relative w-full bg-black text-white selection:bg-lime-400 selection:text-black">
+      {/* ── Fixed 3D F1 Canvas Staging ── */}
+      <InteractiveCanvas modelPath="/f1car.glb" />
+
+      {/* ── Rotating Telemetry Badge (Meadlight Spinner Style) ── */}
+      <div className="fixed bottom-8 right-8 z-30 pointer-events-none hidden md:flex items-center justify-center">
+        <div className="relative w-28 h-28 flex items-center justify-center">
+          <svg className="w-full h-full animate-spin-slow" viewBox="0 0 100 100">
+            <path
+              id="textPath"
+              d="M 50, 50 m -37, 0 a 37,37 0 1,1 74,0 a 37,37 0 1,1 -74,0"
+              fill="none"
+            />
+            <text className="text-[7.5px] font-mono tracking-[0.24em] fill-white/40 uppercase">
+              <textPath href="#textPath">
+                SILENT CO-DRIVER • AI PIT-WALL •
+              </textPath>
+            </text>
+          </svg>
+          <div className="absolute w-10 h-10 rounded-full bg-black/80 border border-lime-400/40 flex items-center justify-center shadow-lg shadow-lime-500/20">
+            <Radio className="w-4 h-4 text-lime-400 animate-pulse" />
+          </div>
         </div>
+      </div>
 
-        <div
-          ref={overlayRef}
-          className="absolute inset-0 bg-black z-10 pointer-events-none"
-        />
+      {/* ── Main Scroll Content Root ── */}
+      <div className="scroll-content-root relative z-20 w-full">
+        
+        {/* ══════════════════════════════════════════════════════════
+            STAGE 1: HERO VIEWPORT (Meadlight Style)
+        ══════════════════════════════════════════════════════════ */}
+        <section
+          ref={heroRef}
+          className="relative min-h-screen w-full flex flex-col items-center justify-between px-6 py-24 text-center select-none"
+        >
+          {/* Top Pill */}
+          <div className="hero-badge mt-8 inline-flex items-center gap-2 px-4 py-1.5 rounded-full glass-badge text-xs font-mono text-lime-400 tracking-wider">
+            <span className="w-2 h-2 rounded-full bg-lime-400 animate-ping" />
+            LIVE TELEMETRY & ACOUSTIC COGNITION
+          </div>
 
-        <div
-          className="absolute inset-0 z-10 pointer-events-none"
-          style={{
-            background: 'radial-gradient(ellipse 80% 80% at 50% 50%, transparent 40%, rgba(0,0,0,0.85) 100%)',
-          }}
-        />
-
-        <div className="relative z-20 w-full max-w-7xl mx-auto px-6 lg:px-12 h-full flex flex-col lg:flex-row items-center justify-center lg:justify-between pt-24 lg:pt-0">
-          
-          {/* Left Side: Text */}
-          <div ref={textRef} className="lg:w-1/2 flex flex-col items-center lg:items-start text-center lg:text-left mb-12 lg:mb-0 select-none mt-12 lg:mt-0">
-            <p className="text-[10px] lg:text-xs uppercase tracking-[0.5em] text-lime-400/70 font-semibold mb-6 lg:mb-8 font-mono">
-              AI-Powered Motorsport Intelligence
-            </p>
-
-            <h1 className="text-[12vw] md:text-[8vw] lg:text-[6vw] font-black tracking-[-0.04em] leading-[0.9] mb-6 lg:mb-8">
-              <span
-                className="block text-transparent bg-clip-text"
-                style={{ backgroundImage: 'linear-gradient(160deg, #ffffff 0%, #a0a0a0 100%)' }}
-              >
+          {/* Huge Main Headline */}
+          <div className="my-auto max-w-6xl">
+            <h1 className="text-[12vw] md:text-[8vw] lg:text-[7vw] font-black tracking-tighter leading-none uppercase">
+              <span className="hero-title-1 block text-chrome">
                 SILENT
               </span>
-              <span
-                className="block text-transparent bg-clip-text mt-[-0.02em]"
-                style={{ backgroundImage: 'linear-gradient(160deg, #888888 0%, #ffffff 100%)' }}
-              >
+              <span className="hero-title-2 block text-lime-glow mt-[-0.08em]">
                 CO-DRIVER
               </span>
             </h1>
 
-            <p className="max-w-md text-slate-300/70 text-sm md:text-base leading-relaxed tracking-wide">
-              Real-time stress analysis &amp; race radio intelligence —
-              built for when every millisecond counts.
+            <p className="hero-sub mt-6 max-w-xl mx-auto text-sm md:text-lg text-slate-400 font-normal leading-relaxed">
+              Real-time driver stress classification, speech emotion decoding, and tactical pit-wall directive generation in under 100ms.
             </p>
+
+            {/* Quick Actions */}
+            <div className="hero-cta mt-10 flex flex-wrap items-center justify-center gap-4">
+              <button
+                onClick={onLogin}
+                className="px-8 py-4 rounded-xl bg-lime-400 hover:bg-lime-300 text-black font-mono font-bold text-sm tracking-wider uppercase transition-all duration-300 transform hover:scale-105 shadow-xl shadow-lime-500/20 flex items-center gap-2.5"
+              >
+                <Sparkles className="w-4 h-4" />
+                Launch Live Demo Terminal
+              </button>
+
+              <button
+                onClick={() => scrollToSection('auth-terminal')}
+                className="px-8 py-4 rounded-xl glass-badge hover:border-white/30 text-white font-mono text-sm tracking-wider uppercase transition-all duration-300 flex items-center gap-2"
+              >
+                Team Clearance Login
+                <ArrowRight className="w-4 h-4 text-lime-400" />
+              </button>
+            </div>
           </div>
 
-          {/* Right Side: Auth Box */}
-          <div ref={formRef} className="lg:w-1/2 w-full max-w-xl flex justify-center lg:justify-end">
-            <div className="w-full max-w-[480px] bg-white/5 backdrop-blur-xl border border-white/10 p-10 lg:p-12 rounded-2xl shadow-2xl relative overflow-hidden">
-              <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-lime-500/20 via-lime-400 to-lime-500/20" />
-              
-              <h2 className="text-2xl font-semibold text-white mb-2">
-                {isLogin ? 'Access Terminal' : 'Request Access'}
-              </h2>
-              <p className="text-slate-400 text-sm mb-6">
-                {isLogin ? 'Enter your credentials to connect to live telemetry.' : 'Create a secure profile for trackside analysis.'}
+          {/* Scroll Cue */}
+          <div
+            onClick={() => scrollToSection('acoustic-pipeline')}
+            className="cursor-pointer flex flex-col items-center gap-2 text-slate-500 hover:text-lime-400 transition-colors"
+          >
+            <span className="text-[10px] font-mono tracking-[0.3em] uppercase">
+              Scroll to Discover
+            </span>
+            <ChevronDown className="w-4 h-4 animate-bounce" />
+          </div>
+        </section>
+
+        {/* ══════════════════════════════════════════════════════════
+            STAGE 2: ACOUSTIC DSP & BIOMARKER ISOLATION
+        ══════════════════════════════════════════════════════════ */}
+        <section
+          id="acoustic-pipeline"
+          className="reveal-section min-h-screen w-full flex items-center justify-start px-8 lg:px-24 py-24"
+        >
+          <div className="w-full max-w-xl glass-panel-glow p-8 md:p-12 rounded-3xl space-y-6">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-lime-400/10 border border-lime-400/30 text-lime-300 text-xs font-mono uppercase">
+              <Activity className="w-3.5 h-3.5" /> Stage 01 // DSP Pipeline
+            </div>
+
+            <h2 className="text-3xl md:text-5xl font-black tracking-tight text-white uppercase">
+              Acoustic Extraction Under 140dB Cockpit Noise
+            </h2>
+
+            <p className="text-slate-300 text-sm md:text-base leading-relaxed font-mono">
+              Formula 1 V6 Turbo-Hybrid engine noise peaks above 130dB. Our DSP Python bridge analyzes pitch variance, mean energy spectral flux, and formant stability to isolate the driver's physiological state without loss of message context.
+            </p>
+
+            <div className="grid grid-cols-2 gap-4 pt-4 border-t border-white/10">
+              <div className="bg-black/50 p-4 rounded-xl border border-white/10">
+                <p className="text-2xl font-bold text-lime-400 font-mono">48 kHz</p>
+                <p className="text-xs text-slate-400 font-mono uppercase mt-1">
+                  Sampling Frequency
+                </p>
+              </div>
+              <div className="bg-black/50 p-4 rounded-xl border border-white/10">
+                <p className="text-2xl font-bold text-cyan-400 font-mono">0.02s</p>
+                <p className="text-xs text-slate-400 font-mono uppercase mt-1">
+                  Spectral Window
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ══════════════════════════════════════════════════════════
+            STAGE 3: PIT-WALL INTELLIGENCE & TELEMETRY
+        ══════════════════════════════════════════════════════════ */}
+        <section
+          id="intelligence-stage"
+          className="reveal-section min-h-screen w-full flex items-center justify-end px-8 lg:px-24 py-24"
+        >
+          <div className="w-full max-w-xl glass-panel p-8 md:p-12 rounded-3xl space-y-6">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-xs font-mono uppercase">
+              <Gauge className="w-3.5 h-3.5" /> Stage 02 // Pit-Wall AI
+            </div>
+
+            <h2 className="text-3xl md:text-5xl font-black tracking-tight text-white uppercase">
+              Tactical Directives When Every Millisecond Counts
+            </h2>
+
+            <p className="text-slate-300 text-sm md:text-base leading-relaxed font-mono">
+              Driver stress impacts braking points and lap delta by up to +0.8s. The AI engine synthesizes radio audio with live lap times to recommend optimal radio responses, calm down agitated drivers, and flag mechanical risks immediately.
+            </p>
+
+            <div className="space-y-3 pt-2">
+              <div className="flex items-center justify-between p-3 rounded-lg bg-white/5 border border-white/10 text-xs font-mono">
+                <span className="text-slate-400">Stress Index Delta:</span>
+                <span className="text-lime-400 font-bold">0 to 10 Scale</span>
+              </div>
+              <div className="flex items-center justify-between p-3 rounded-lg bg-white/5 border border-white/10 text-xs font-mono">
+                <span className="text-slate-400">Tactical Intent:</span>
+                <span className="text-cyan-400 font-bold">Undercut / Tyre Save</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ══════════════════════════════════════════════════════════
+            STAGE 4: TRUSTED BY TEAMS
+        ══════════════════════════════════════════════════════════ */}
+        <section
+          id="trusted-teams"
+          className="reveal-section min-h-screen w-full flex flex-col items-center justify-center px-6 lg:px-12 py-24"
+        >
+          <div className="w-full max-w-5xl mx-auto flex flex-col gap-10">
+            <h2 className="text-3xl md:text-5xl font-black uppercase tracking-tight text-white border-b border-white/10 pb-6 w-fit">
+              Trusted By Teams
+            </h2>
+
+            <div className="bg-black/50 border border-white/10 backdrop-blur-xl p-8 rounded-2xl max-w-3xl shadow-xl">
+              <p className="text-sm md:text-base leading-relaxed text-white/80 font-mono">
+                Trusted by elite motorsport teams across the globe to maintain the critical communication link between driver and pit wall.
               </p>
+            </div>
 
-              <form onSubmit={handleSubmit} className="flex flex-col gap-6">
-                {error && (
-                  <div className="bg-red-500/10 border border-red-500/50 text-red-400 p-3 rounded-lg text-sm">
-                    {error}
-                  </div>
-                )}
-                <div className="flex flex-col gap-2">
-                  <label className="text-xs uppercase tracking-wider text-slate-500 font-mono">Team Email</label>
-                  <input 
-                    type="email" 
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="bg-black/40 border border-white/10 rounded-lg px-5 py-4 text-white text-base focus:outline-none focus:border-lime-500/50 focus:ring-1 focus:ring-lime-500/50 transition-colors"
-                    placeholder="engineer@team.com"
-                  />
-                </div>
-                <div className="flex flex-col gap-2">
-                  <label className="text-xs uppercase tracking-wider text-slate-500 font-mono">Clearance Code (Password)</label>
-                  <input 
-                    type="password" 
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="bg-black/40 border border-white/10 rounded-lg px-5 py-4 text-white text-base focus:outline-none focus:border-lime-500/50 focus:ring-1 focus:ring-lime-500/50 transition-colors"
-                    placeholder="••••••••"
-                  />
-                </div>
-
-                <button 
-                  type="submit"
-                  disabled={loading}
-                  className="mt-6 w-full bg-lime-500 hover:bg-lime-400 disabled:opacity-50 disabled:hover:bg-lime-500 text-black font-semibold py-3 text-base rounded-lg transition-colors flex items-center justify-center gap-2"
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-6 max-w-3xl">
+              {['TEAM 1', 'TEAM 2', 'TEAM 3', 'TEAM 4', 'TEAM 5', 'TEAM 6'].map((teamName) => (
+                <div
+                  key={teamName}
+                  className="group h-28 border border-white/10 bg-black/40 backdrop-blur-xl rounded-2xl flex items-center justify-center hover:border-lime-400/50 hover:bg-white/5 transition-all duration-300 shadow-lg cursor-default"
                 >
-                  {loading ? 'Processing...' : (isLogin ? 'Establish Connection' : 'Initialize Profile')}
-                </button>
-              </form>
+                  <span className="text-white/30 group-hover:text-lime-300 font-mono font-bold uppercase tracking-widest text-sm transition-colors">
+                    {teamName}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
 
-              <div className="mt-6 text-center">
-                <button 
-                  type="button"
-                  onClick={() => setIsLogin(!isLogin)}
-                  disabled={loading}
-                  className="text-xs text-slate-500 hover:text-lime-400 disabled:opacity-50 transition-colors"
-                >
-                  {isLogin ? "Don't have clearance? Request Access" : "Already have clearance? Access Terminal"}
-                </button>
+        {/* ══════════════════════════════════════════════════════════
+            STAGE 5: TEAM CLEARANCE & AUTH TERMINAL
+        ══════════════════════════════════════════════════════════ */}
+        <section
+          id="auth-terminal"
+          className="reveal-section min-h-screen w-full flex items-center justify-center px-6 py-24"
+        >
+          <div
+            ref={authCardRef}
+            className="w-full max-w-md glass-panel-glow p-8 md:p-10 rounded-3xl space-y-6 shadow-2xl relative"
+          >
+            {/* Ambient Corner Glow */}
+            <div className="absolute -top-10 -right-10 w-32 h-32 bg-lime-500/20 rounded-full blur-2xl pointer-events-none" />
+
+            <div className="text-center space-y-2">
+              <div className="w-12 h-12 mx-auto rounded-2xl bg-lime-400/10 border border-lime-400/30 flex items-center justify-center text-lime-400 mb-4 shadow-lg shadow-lime-500/20">
+                <Radio className="w-6 h-6 animate-pulse" />
               </div>
+              <h3 className="text-2xl font-black uppercase tracking-tight text-white">
+                Pit-Wall Clearance
+              </h3>
+              <p className="text-xs text-slate-400 font-mono">
+                {isLogin ? 'Enter team credentials to access telemetry feed' : 'Register new pit-wall engineer terminal'}
+              </p>
             </div>
-          </div>
 
-        </div>
-        
-        {/* Scroll Indicator */}
-        <div className="absolute bottom-12 left-1/2 -translate-x-1/2 animate-bounce hidden lg:block opacity-50 z-20">
-          <div className="w-[1px] h-12 bg-gradient-to-b from-transparent via-lime-400 to-transparent" />
-        </div>
-      </section>
+            {error && (
+              <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs font-mono">
+                {error}
+              </div>
+            )}
 
-      {/* Features */}
-      <section className="relative w-full h-screen snap-start shrink-0 flex items-center justify-center px-6 lg:px-12 bg-black text-white">
-        <div className="w-full max-w-6xl mx-auto flex flex-col gap-12 pt-20 lg:pt-0">
-          <h2 className="text-3xl md:text-5xl font-black uppercase tracking-tighter text-white border-b border-white/10 pb-6 w-fit">
-            Features
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <div className="border border-white/10 bg-black/40 backdrop-blur-md p-8 rounded-xl hover:border-lime-500/50 transition-colors">
-              <Zap className="w-8 h-8 text-lime-400 mb-6" />
-              <h3 className="text-xl font-bold text-white mb-3 uppercase tracking-wide">Real-time Telemetry</h3>
-              <p className="text-sm leading-relaxed text-white/60 font-mono">Instantaneous ingestion and analysis of driver radio communications with zero perceived latency.</p>
-            </div>
-            <div className="border border-white/10 bg-black/40 backdrop-blur-md p-8 rounded-xl hover:border-lime-500/50 transition-colors">
-              <Cpu className="w-8 h-8 text-lime-400 mb-6" />
-              <h3 className="text-xl font-bold text-white mb-3 uppercase tracking-wide">AI-Powered Sentiment</h3>
-              <p className="text-sm leading-relaxed text-white/60 font-mono">Deep learning models interpret driver tone, cadence, and vocabulary to accurately assess stress levels.</p>
-            </div>
-            <div className="border border-white/10 bg-black/40 backdrop-blur-md p-8 rounded-xl hover:border-lime-500/50 transition-colors">
-              <Shield className="w-8 h-8 text-lime-400 mb-6" />
-              <h3 className="text-xl font-bold text-white mb-3 uppercase tracking-wide">Secure Enclave</h3>
-              <p className="text-sm leading-relaxed text-white/60 font-mono">All pit-wall communications are encrypted end-to-end, ensuring complete competitor isolation and privacy.</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Technology */}
-      <section className="relative w-full h-screen snap-start shrink-0 flex items-center justify-center px-6 lg:px-12 bg-[#050505] text-white">
-        <div className="w-full max-w-6xl mx-auto flex flex-col gap-12 pt-20 lg:pt-0">
-          <h2 className="text-3xl md:text-5xl font-black uppercase tracking-tighter text-white border-b border-white/10 pb-6 w-fit">
-            Technology
-          </h2>
-          <div className="space-y-8 bg-black/40 backdrop-blur-md border border-white/10 p-10 rounded-xl max-w-3xl">
-            <p className="text-base leading-relaxed text-white/80 font-mono">
-              Silent Co-Driver leverages state-of-the-art audio processing and large language models (LLMs) tuned specifically for high-noise, high-stress motorsport environments.
-            </p>
-            <div className="border-l-2 border-lime-400 pl-8 space-y-8 mt-8">
+            <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <h4 className="text-lime-400 font-bold uppercase tracking-wider mb-3 text-base">Audio Processing Pipeline</h4>
-                <p className="text-sm text-white/60 font-mono leading-relaxed">Active noise cancellation models trained on F1 engine frequencies isolate human speech from track background noise before parsing.</p>
+                <label className="text-[10px] font-mono text-slate-400 uppercase tracking-wider block mb-1">
+                  Engineer Work Email
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="engineer@ferrari.f1"
+                  className="w-full bg-black/60 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-lime-400 transition-colors font-mono"
+                />
               </div>
+
               <div>
-                <h4 className="text-lime-400 font-bold uppercase tracking-wider mb-3 text-base">Inference Engine</h4>
-                <p className="text-sm text-white/60 font-mono leading-relaxed">Sub-100ms inference times achieved via edge-deployed ML models, providing tactical suggestions to race engineers instantly without cloud roundtrips.</p>
+                <label className="text-[10px] font-mono text-slate-400 uppercase tracking-wider block mb-1">
+                  Access Key (Password)
+                </label>
+                <input
+                  type="password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••••••"
+                  className="w-full bg-black/60 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-lime-400 transition-colors font-mono"
+                />
               </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full py-3.5 rounded-xl bg-lime-400 hover:bg-lime-300 disabled:opacity-50 text-black font-mono font-bold text-sm uppercase tracking-wider transition-all duration-300 shadow-lg shadow-lime-500/20 mt-2"
+              >
+                {loading ? 'Authenticating...' : isLogin ? 'Establish Secure Link' : 'Initialize Profile'}
+              </button>
+            </form>
+
+            <div className="pt-4 border-t border-white/10 flex flex-col gap-3 text-center">
+              <button
+                type="button"
+                onClick={() => setIsLogin(!isLogin)}
+                className="text-xs font-mono text-slate-400 hover:text-lime-400 transition-colors"
+              >
+                {isLogin ? "Need pit clearance? Request Profile" : "Already cleared? Login"}
+              </button>
+
+              <button
+                type="button"
+                onClick={onLogin}
+                className="w-full py-2.5 rounded-xl glass-badge hover:border-lime-400/50 text-lime-400 font-mono text-xs uppercase tracking-wider transition-colors flex items-center justify-center gap-2"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                Bypass & Launch Demo Dashboard
+              </button>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* Teams */}
-      <section className="relative w-full h-screen snap-start shrink-0 flex items-center justify-center px-6 lg:px-12 bg-black text-white">
-        <div className="w-full max-w-6xl mx-auto flex flex-col gap-12 pt-20 lg:pt-0">
-          <h2 className="text-3xl md:text-5xl font-black uppercase tracking-tighter text-white border-b border-white/10 pb-6 w-fit">
-            Trusted By Teams
-          </h2>
-          <p className="text-base leading-relaxed text-white/80 mb-4 bg-black/40 backdrop-blur-md border border-white/10 p-8 rounded-xl max-w-3xl font-mono">
-            Trusted by elite motorsport teams across the globe to maintain the critical communication link between driver and pit wall.
-          </p>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-6 max-w-3xl">
-            {[1, 2, 3, 4, 5, 6].map(i => (
-              <div key={i} className="h-28 border border-white/10 bg-black/40 backdrop-blur-md rounded-xl flex items-center justify-center hover:bg-white/5 transition-colors">
-                <span className="text-white/30 font-bold uppercase tracking-widest text-sm">Team {i}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      </div>
     </div>
   );
 };
