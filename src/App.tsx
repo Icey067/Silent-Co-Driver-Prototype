@@ -49,10 +49,10 @@ function App() {
     if (auth.currentUser) {
       try {
         await saveAudioLog(auth.currentUser.uid, {
-          transcript: enrichedResult.transcript,
-          driver_feedback_category: enrichedResult.driver_feedback_category,
-          tactical_intent: enrichedResult.tactical_intent,
-          lap: enrichedResult.lap
+          transcript: enrichedResult.transcript || '',
+          driver_feedback_category: enrichedResult.driver_feedback_category || '',
+          tactical_intent: enrichedResult.tactical_intent || '',
+          lap: enrichedResult.lap || 1
         });
       } catch (err) {
         console.error("Failed to save audio log to Firestore", err);

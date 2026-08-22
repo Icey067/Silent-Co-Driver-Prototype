@@ -54,16 +54,17 @@ async function startServer() {
   });
 
   app.post('/api/analyze-radio', upload.single('file'), async (req, res) => {
-    let librosaMetrics = { mean_energy: 0, pitch_variance: 0 };
+    let edgeMetrics = { whisper_transcript: '', mean_energy: 0, pitch_variance: 0, local_inference_time_ms: 0 };
     
     let convertedAudioPath = null;
+    let audioPath = null;
     
     try {
       if (!req.file) {
         return res.status(400).json({ error: 'No file uploaded' });
       }
       
-      const audioPath = req.file.path;
+      audioPath = req.file.path;
       convertedAudioPath = `${audioPath}.wav`;
 
       // Convert any incoming audio format to a standard WAV file for Gemini
@@ -77,8 +78,8 @@ async function startServer() {
 
       // Phase 2: Bulletproofing the Python Bridge
       try {
-        // Mocking the python script output in JS to avoid "python: not found" errors
-        librosaMetrics = { mean_energy: 42.5, pitch_variance: 12.3 };
+        const { stdout } = await execPromise(`python3 edge_engine.py "${convertedAudioPath}"`, { timeout: 3000 });
+        edgeMetrics = JSON.parse(stdout.trim());
       } catch (execErr) {
         logger.warn({ err: execErr }, 'Python DSP script failed or timed out');
       }
@@ -93,20 +94,24 @@ async function startServer() {
       
       const prompt = `You are an elite F1 race engineer AI.
 Analyze the driver's radio audio to determine their state and needs.
-You must return a JSON object that exactly matches the following schema:
-{
-  "transcript": "string (transcription of the audio)",
-  "stress_score": "integer between 0 and 10 based on negative stress, anger, and panic (0 is calm/happy, 10 is extreme negative stress)",
-  "status": "string (e.g., Calm, Stressed, Frustrated, Panicking, Tired)",
-  "confidence_score": "integer between 0 and 100 based on the audio transcription cues",
-  "driver_feedback_category": "string (e.g., Setup, Tires, Traffic, Information)",
-  "actionable_insight": "string (short instruction to the race engineer)",
-  "tactical_intent": "string (what the driver is trying to achieve)",
-  "recommended_response": "string (what the engineer should say back to the driver to calm them down or acknowledge)",
-  "mechanical_keywords": ["array of strings", "flagged words related to mechanical issues like tires, grip, brakes"],
-  "stress_keywords": ["array of strings", "flagged words related to stress like swearing, can't, terrible"]
-}
-Output strictly the JSON object.`;
+You must return a JSON object with the following fields:
+- transcript: string (transcription of the audio)
+- stress_score: integer between 0 and 100 based on negative stress, anger, and panic (0 is calm/happy, 100 is extreme negative stress)
+- status: string (e.g., CALM, TIRED, STRESSED)
+- confidence_score: integer between 0 and 100 based on the audio transcription cues
+- driver_feedback_category: string (e.g., Setup, Tires, Traffic, Information)
+- actionable_insight: string (short instruction to the race engineer)
+- tactical_intent: string (what the driver is trying to achieve)
+- recommended_response: string (what the engineer should say back to the driver to calm them down or acknowledge)
+- mechanical_keywords: array of strings (flagged words related to mechanical issues like tires, grip, brakes)
+- stress_keywords: array of strings (flagged words related to stress like swearing, can't, terrible)
+
+We have also run a local edge model on this audio. The local edge metrics are:
+- Local Whisper Transcript: ${edgeMetrics.whisper_transcript}
+- Librosa RMS Energy (mean): ${edgeMetrics.mean_energy}
+- Librosa Pitch Variance (F0): ${edgeMetrics.pitch_variance}
+
+Incorporate these edge metrics into your multi-modal reasoning.`;
 
       const audioData = {
         inlineData: {
@@ -115,48 +120,77 @@ Output strictly the JSON object.`;
         }
       };
 
+      const geminiStart = Date.now();
       const response = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
+        model: 'gemini-3.7-flash',
         contents: [prompt, audioData],
+        config: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "OBJECT",
+            properties: {
+              transcript: { type: "STRING" },
+              status: { type: "STRING", enum: ["CALM", "TIRED", "STRESSED"] },
+              stress_score: { type: "INTEGER", description: "integer 0-100" },
+              recommended_response: { type: "STRING" },
+              tactical_intent: { type: "STRING" },
+              confidence_score: { type: "INTEGER", description: "integer 0-100" },
+              driver_feedback_category: { type: "STRING" },
+              actionable_insight: { type: "STRING" },
+              mechanical_keywords: { type: "ARRAY", items: { type: "STRING" } },
+              stress_keywords: { type: "ARRAY", items: { type: "STRING" } }
+            },
+            required: ["transcript", "status", "stress_score", "recommended_response", "tactical_intent", "confidence_score", "driver_feedback_category", "actionable_insight"]
+          }
+        }
       });
+      const geminiDuration = Date.now() - geminiStart;
 
-      if (fs.existsSync(audioPath)) {
-        fs.unlinkSync(audioPath);
-      }
-      if (convertedAudioPath && fs.existsSync(convertedAudioPath)) {
-        fs.unlinkSync(convertedAudioPath);
-      }
-
-      let text = response.text;
-      text = text.replace(/```json/g, '').replace(/```/g, '').trim();
-      const result = JSON.parse(text);
+      const result = JSON.parse(response.text);
       
-      result.mean_energy = librosaMetrics.mean_energy;
-      result.pitch_variance = librosaMetrics.pitch_variance;
+      const finalResponse = {
+        ...result,
+        _benchmark: {
+          local_whisper: edgeMetrics.whisper_transcript,
+          librosa_pitch_var: edgeMetrics.pitch_variance,
+          librosa_rms: edgeMetrics.mean_energy,
+          edge_latency_ms: edgeMetrics.local_inference_time_ms,
+          gemini_latency_ms: geminiDuration
+        }
+      };
 
-      res.json(result);
+      logger.info({ benchmark: finalResponse._benchmark }, 'Benchmark Fusion Completed');
+
+      res.json(finalResponse);
     } catch (err) {
       // Phase 3: Observability & High-Performance Delivery
       logger.error({ err }, 'AI analysis failed');
-      
-      if (req.file && fs.existsSync(req.file.path)) {
-        fs.unlinkSync(req.file.path);
-      }
-      if (convertedAudioPath && fs.existsSync(convertedAudioPath)) {
-        fs.unlinkSync(convertedAudioPath);
-      }
       
       // Phase 2: Graceful AI Degradation
       if (err.message !== 'Invalid file type' && err.message !== 'No file uploaded') {
         return res.status(200).json({
           status: "ESTIMATING",
-          mean_energy: librosaMetrics.mean_energy || 0,
-          pitch_variance: librosaMetrics.pitch_variance || 0,
-          error_details: err.message
+          mean_energy: edgeMetrics.mean_energy || 0,
+          pitch_variance: edgeMetrics.pitch_variance || 0,
+          error_details: err.message,
+          _benchmark: {
+            local_whisper: edgeMetrics.whisper_transcript || "",
+            librosa_pitch_var: edgeMetrics.pitch_variance || 0,
+            librosa_rms: edgeMetrics.mean_energy || 0,
+            edge_latency_ms: edgeMetrics.local_inference_time_ms || 0,
+            gemini_latency_ms: 0
+          }
         });
       }
       
       res.status(500).json({ error: err.message });
+    } finally {
+      if (audioPath && fs.existsSync(audioPath)) {
+        fs.unlinkSync(audioPath);
+      }
+      if (convertedAudioPath && fs.existsSync(convertedAudioPath)) {
+        fs.unlinkSync(convertedAudioPath);
+      }
     }
   });
 

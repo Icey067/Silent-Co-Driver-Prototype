@@ -151,7 +151,7 @@ const UnifiedDriverPanel: React.FC<Props> = ({
   };
 
   const stressColor = getStressColor(stressScore);
-  const scorePercent = Math.min(10, stressScore) * 10;
+  const scorePercent = Math.min(100, stressScore);
 
   const renderTranscript = () => {
     if (!transcript) return '> AWAITING SIGNAL...';
