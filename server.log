@@ -1,0 +1,6 @@
+
+> frontend@0.0.0 dev
+> node server.js
+
+WebSocket server error: Port 24678 is already in use
+{"level":30,"time":1787375262424,"pid":127,"hostname":"localhost","msg":"Server listening on port 3000"}

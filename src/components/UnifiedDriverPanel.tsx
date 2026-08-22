@@ -151,9 +151,10 @@ const UnifiedDriverPanel: React.FC<Props> = ({
   };
 
   const stressColor = getStressColor(stressScore);
-  const scorePercent = Math.min(100, stressScore);
+  const scorePercent = Math.min(10, stressScore) * 10;
 
   const renderTranscript = () => {
+    if (status === 'ESTIMATING') return '> AI RATE LIMIT EXCEEDED. EDGE FALLBACK ACTIVE.';
     if (!transcript) return '> AWAITING SIGNAL...';
     
     // Create a regex to match keywords. 

@@ -69,10 +69,12 @@ async function startServer() {
 
       // Convert any incoming audio format to a standard WAV file for Gemini
       await new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => reject(new Error('Audio conversion timeout')), 10000);
         ffmpeg(audioPath)
+          .outputOptions('-y')
           .toFormat('wav')
-          .on('error', (err) => reject(new Error('Audio conversion failed: ' + err.message)))
-          .on('end', () => resolve())
+          .on('error', (err) => { clearTimeout(timeout); reject(new Error('Audio conversion failed: ' + err.message)); })
+          .on('end', () => { clearTimeout(timeout); resolve(); })
           .save(convertedAudioPath);
       });
 
@@ -84,11 +86,17 @@ async function startServer() {
         logger.warn({ err: execErr }, 'Python DSP script failed or timed out');
       }
 
-      if (!process.env.GEMINI_API_KEY) {
-         throw new Error('GEMINI_API_KEY environment variable is missing');
+      const apiKeys = [
+        process.env.GEMINI_API_KEY,
+        process.env.GEMINI_API_KEY_2,
+        process.env.GEMINI_API_KEY_3,
+        process.env.GEMINI_API_KEY_4
+      ].filter(Boolean);
+
+      if (apiKeys.length === 0) { 
+         throw new Error('No GEMINI_API_KEY environment variables found');
       }
 
-      const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
       // Read the converted WAV file instead of the raw original upload
       const fileBytes = fs.readFileSync(convertedAudioPath);
       
@@ -96,7 +104,7 @@ async function startServer() {
 Analyze the driver's radio audio to determine their state and needs.
 You must return a JSON object with the following fields:
 - transcript: string (transcription of the audio)
-- stress_score: integer between 0 and 100 based on negative stress, anger, and panic (0 is calm/happy, 100 is extreme negative stress)
+- stress_score: integer between 1 and 10 based on negative stress, anger, and panic (1 is calm/happy, 10 is extreme negative stress)
 - status: string (e.g., CALM, TIRED, STRESSED)
 - confidence_score: integer between 0 and 100 based on the audio transcription cues
 - driver_feedback_category: string (e.g., Setup, Tires, Traffic, Information)
@@ -121,29 +129,67 @@ Incorporate these edge metrics into your multi-modal reasoning.`;
       };
 
       const geminiStart = Date.now();
-      const response = await ai.models.generateContent({
-        model: 'gemini-3.7-flash',
-        contents: [prompt, audioData],
-        config: {
-          responseMimeType: "application/json",
-          responseSchema: {
-            type: "OBJECT",
-            properties: {
-              transcript: { type: "STRING" },
-              status: { type: "STRING", enum: ["CALM", "TIRED", "STRESSED"] },
-              stress_score: { type: "INTEGER", description: "integer 0-100" },
-              recommended_response: { type: "STRING" },
-              tactical_intent: { type: "STRING" },
-              confidence_score: { type: "INTEGER", description: "integer 0-100" },
-              driver_feedback_category: { type: "STRING" },
-              actionable_insight: { type: "STRING" },
-              mechanical_keywords: { type: "ARRAY", items: { type: "STRING" } },
-              stress_keywords: { type: "ARRAY", items: { type: "STRING" } }
-            },
-            required: ["transcript", "status", "stress_score", "recommended_response", "tactical_intent", "confidence_score", "driver_feedback_category", "actionable_insight"]
+      let response;
+      let lastError;
+      let success = false;
+
+      const fallbackModels = ['gemini-3.7-flash', 'gemini-3.5-flash'];
+
+      for (const apiKey of apiKeys) {
+        if (success) break;
+        const ai = new GoogleGenAI({ apiKey });
+        
+        for (const modelName of fallbackModels) {
+          try {
+            response = await Promise.race([
+              ai.models.generateContent({
+                model: modelName,
+                contents: [prompt, audioData],
+                config: {
+                  responseMimeType: "application/json",
+                  responseSchema: {
+                    type: "OBJECT",
+                    properties: {
+                      transcript: { type: "STRING" },
+                      status: { type: "STRING", enum: ["CALM", "TIRED", "STRESSED"] },
+                      stress_score: { type: "INTEGER", description: "integer 1-10" },
+                      recommended_response: { type: "STRING" },
+                      tactical_intent: { type: "STRING" },
+                      confidence_score: { type: "INTEGER", description: "integer 0-100" },
+                      driver_feedback_category: { type: "STRING" },
+                      actionable_insight: { type: "STRING" },
+                      mechanical_keywords: { type: "ARRAY", items: { type: "STRING" } },
+                      stress_keywords: { type: "ARRAY", items: { type: "STRING" } }
+                    },
+                    required: ["transcript", "status", "stress_score", "recommended_response", "tactical_intent", "confidence_score", "driver_feedback_category", "actionable_insight"]
+                  }
+                }
+              }),
+              new Promise((_, reject) => setTimeout(() => reject(new Error('Gemini API timeout')), 15000))
+            ]);
+            success = true;
+            break; // Successfully got a response, exit the model fallback loop
+          } catch (err) {
+            lastError = err;
+            if (err.message && (err.message.includes('503') || err.message.includes('UNAVAILABLE') || err.status === 503)) {
+              logger.warn({ err: err.message }, `Model ${modelName} is experiencing high demand. Falling back to next model...`);
+              continue; // Try next model in the list
+            } else if (err.message && (err.message.includes('429') || err.message.includes('Quota') || err.message.includes('RESOURCE_EXHAUSTED'))) {
+              logger.warn({ err: err.message }, `API key exhausted or rate limited on ${modelName}. Switching to next API key...`);
+              break; // Break the model loop, try the next API key
+            } else if (err.message && err.message.includes('timeout')) {
+              logger.warn({ err: err.message }, `Timeout on ${modelName}. Falling back to next model...`);
+              continue; // Try next model
+            } else {
+              throw err; // For other errors, throw immediately
+            }
           }
         }
-      });
+      }
+
+      if (!response) {
+        throw lastError || new Error('All Gemini API keys failed');
+      }
       const geminiDuration = Date.now() - geminiStart;
 
       const result = JSON.parse(response.text);
