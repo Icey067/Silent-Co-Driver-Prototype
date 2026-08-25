@@ -5,7 +5,7 @@ const PageLayout: React.FC<{ title: string, onBack?: () => void, children: React
   <div className="min-h-screen bg-black text-white relative overflow-hidden flex flex-col px-6 md:px-12 py-8 pt-24">
     <div className="absolute inset-0 pointer-events-none flex items-center justify-center overflow-hidden z-0">
       <img
-        src="/f1bg.png"
+        src="/f1car.jpg"
         alt="Background"
         className="w-full h-full object-cover opacity-20 select-none"
         draggable={false}

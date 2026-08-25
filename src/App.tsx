@@ -52,6 +52,8 @@ function App() {
           transcript: enrichedResult.transcript || '',
           driver_feedback_category: enrichedResult.driver_feedback_category || '',
           tactical_intent: enrichedResult.tactical_intent || '',
+          stress_score: Number(enrichedResult.stress_score) || 0,
+          status: enrichedResult.status || '',
           lap: enrichedResult.lap || 1
         });
       } catch (err) {
@@ -61,7 +63,6 @@ function App() {
   };
 
   const isDashboardLayout = ['dashboard', 'demo', 'user-profile', 'features', 'your-plan', 'logs'].includes(view);
-  const isDashboardApp = view === 'dashboard' || view === 'demo';
   const isUserPage = ['user-profile', 'features', 'your-plan', 'logs'].includes(view);
 
   // Define transition variants
@@ -72,7 +73,7 @@ function App() {
   };
 
   return (
-    <div className="bg-black text-lime-400 font-sans min-h-screen">
+    <div className="bg-carbon-950 text-lime-400 font-sans min-h-screen">
       {!isDashboardLayout && (
         <Navbar 
           currentView={view} 

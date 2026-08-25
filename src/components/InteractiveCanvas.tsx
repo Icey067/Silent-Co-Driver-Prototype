@@ -1,10 +1,9 @@
-import React, { useRef, useEffect, Suspense, useMemo } from 'react';
+import React, { useRef, useEffect, useMemo } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import {
   Environment,
   ContactShadows,
-  Float,
-  Center
+  Float
 } from '@react-three/drei';
 import * as THREE from 'three';
 import { gsap } from 'gsap';
@@ -143,9 +142,7 @@ interface InteractiveCanvasProps {
   modelPath?: string;
 }
 
-export const InteractiveCanvas: React.FC<InteractiveCanvasProps> = ({
-  modelPath = '/f1car.glb',
-}) => {
+export const InteractiveCanvas: React.FC<InteractiveCanvasProps> = () => {
   const containerRef = useRef<HTMLDivElement>(null);
   const f1StageRef = useRef<THREE.Group>(null);
 

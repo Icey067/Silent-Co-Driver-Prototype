@@ -10,7 +10,12 @@ import {
   Sparkles,
   ChevronDown,
   ArrowRight,
-  Gauge
+  Gauge,
+  Mail,
+  Lock,
+  Eye,
+  EyeOff,
+  Loader2
 } from 'lucide-react';
 import InteractiveCanvas from './InteractiveCanvas';
 
@@ -32,6 +37,7 @@ const AuthScreen: React.FC<AuthScreenProps> = ({ onLogin, onDemo }) => {
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
 
   // GSAP Entrance & Scroll Animations
   useGSAP(
@@ -149,7 +155,7 @@ const AuthScreen: React.FC<AuthScreenProps> = ({ onLogin, onDemo }) => {
 
           {/* Huge Main Headline */}
           <div className="my-auto max-w-6xl">
-            <h1 className="text-[12vw] md:text-[8vw] lg:text-[7vw] font-black tracking-tighter leading-none uppercase">
+            <h1 className="font-display text-[12vw] md:text-[8vw] lg:text-[7vw] font-bold tracking-tighter leading-none uppercase">
               <span className="hero-title-1 block text-chrome">
                 SILENT
               </span>
@@ -383,7 +389,7 @@ const AuthScreen: React.FC<AuthScreenProps> = ({ onLogin, onDemo }) => {
               <div className="w-12 h-12 mx-auto rounded-2xl bg-lime-400/10 border border-lime-400/30 flex items-center justify-center text-lime-400 mb-4 shadow-lg shadow-lime-500/20">
                 <Radio className="w-6 h-6 animate-pulse" />
               </div>
-              <h3 className="text-2xl font-black uppercase tracking-tight text-white">
+              <h3 className="font-display text-2xl font-bold uppercase tracking-tight text-white">
                 Pit-Wall Clearance
               </h3>
               <p className="text-xs text-slate-400 font-mono">
@@ -402,36 +408,51 @@ const AuthScreen: React.FC<AuthScreenProps> = ({ onLogin, onDemo }) => {
                 <label className="text-[10px] font-mono text-slate-400 uppercase tracking-wider block mb-1">
                   Engineer Work Email
                 </label>
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="engineer@ferrari.f1"
-                  className="w-full bg-black/60 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-lime-400 transition-colors font-mono"
-                />
+                <div className="relative">
+                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500 pointer-events-none" />
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="engineer@ferrari.f1"
+                    className="w-full bg-black/60 border border-white/10 rounded-xl pl-10 pr-4 py-3 text-white text-sm focus:outline-none focus:border-lime-400 transition-colors font-mono placeholder:text-slate-600"
+                  />
+                </div>
               </div>
 
               <div>
                 <label className="text-[10px] font-mono text-slate-400 uppercase tracking-wider block mb-1">
                   Access Key (Password)
                 </label>
-                <input
-                  type="password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••••••"
-                  className="w-full bg-black/60 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-lime-400 transition-colors font-mono"
-                />
+                <div className="relative">
+                  <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500 pointer-events-none" />
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••••••"
+                    className="w-full bg-black/60 border border-white/10 rounded-xl pl-10 pr-11 py-3 text-white text-sm focus:outline-none focus:border-lime-400 transition-colors font-mono placeholder:text-slate-600"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-lime-400 transition-colors p-1"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
               </div>
 
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3.5 rounded-xl bg-lime-400 hover:bg-lime-300 disabled:opacity-50 text-black font-mono font-bold text-sm uppercase tracking-wider transition-all duration-300 shadow-lg shadow-lime-500/20 mt-2"
+                className="w-full py-3.5 rounded-xl bg-lime-400 hover:bg-lime-300 disabled:opacity-50 text-black font-mono font-bold text-sm uppercase tracking-wider transition-all duration-300 shadow-lg shadow-lime-500/20 mt-2 flex items-center justify-center gap-2 active:scale-[0.99]"
               >
-                {loading ? 'Authenticating...' : isLogin ? 'Establish Secure Link' : 'Initialize Profile'}
+                {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+                {loading ? 'Authenticating…' : isLogin ? 'Establish Secure Link' : 'Initialize Profile'}
               </button>
             </form>
 
@@ -466,7 +487,27 @@ const AuthScreen: React.FC<AuthScreenProps> = ({ onLogin, onDemo }) => {
                     d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
                   />
                 </svg>
-                {loading ? 'Authenticating...' : 'Sign in with Google'}
+                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : (
+                  <svg className="w-4 h-4" viewBox="0 0 24 24">
+                    <path
+                      fill="currentColor"
+                      d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                    />
+                    <path
+                      fill="currentColor"
+                      d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                    />
+                    <path
+                      fill="currentColor"
+                      d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+                    />
+                    <path
+                      fill="currentColor"
+                      d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                    />
+                  </svg>
+                )}{' '}
+                {loading ? 'Authenticating…' : 'Sign in with Google'}
               </button>
             </div>
 

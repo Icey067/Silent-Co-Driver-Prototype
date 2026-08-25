@@ -1,13 +1,14 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useRef } from 'react';
 import { gsap } from 'gsap';
 import { useGSAP } from '@gsap/react';
+import { Activity, Download, Radio } from 'lucide-react';
 import UnifiedDriverPanel from './UnifiedDriverPanel';
 import TelemetryChart from './TelemetryChart';
 import TacticalDirectiveCard from './TacticalDirectiveCard';
 import RadioIncidentLog from './RadioIncidentLog';
 import UserProfileDropdown from './UserProfileDropdown';
-import { Download } from 'lucide-react';
 import { logout } from '../lib/firebase';
+import { getStressColor, getStressLevel } from '../utils/colors';
 
 interface LiveDashboardProps {
   analysisResult: any;
@@ -30,16 +31,19 @@ const LiveDashboard: React.FC<LiveDashboardProps> = ({
   const cardsWrapRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
 
+  const stressScore = Number(analysisResult?.stress_score ?? 0) || 0;
+  const stressColor = getStressColor(stressScore);
+  const stressLevel = getStressLevel(stressScore);
+  // 0–100% position of the calibrator needle (score clamped to the 0–10 scale)
+  const meterPct = Math.max(0, Math.min(10, stressScore)) * 10;
+
   const exportReport = () => {
-    if (!analysisResult || !analysisResult.transcript) {
-      alert("No data to export yet. Please analyze an audio file first.");
-      return;
-    }
+    if (!analysisResult || !analysisResult.transcript) return;
     const content = `SILENT CO-DRIVER: SESSION EXPORT
 ================================
 
 Status: ${analysisResult.status || 'Standby'}
-Stress Score: ${analysisResult.stress_score || 0}/10
+Stress Score: ${stressScore}/10 (${stressLevel})
 Confidence: ${analysisResult.confidence_score || 0}%
 
 -- TRANSCRIPT --
@@ -57,10 +61,11 @@ ${radioHistory.map(h => `Lap ${h.lap}: Status=${h.status}, Stress=${h.stress_sco
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `session-report-${new Date().getTime()}.txt`;
+    link.download = `session-report-${Date.now()}.txt`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   const handleExit = async () => {
@@ -80,154 +85,160 @@ ${radioHistory.map(h => `Lap ${h.lap}: Status=${h.status}, Stress=${h.stress_sco
 
       const tl = gsap.timeline();
 
-      // 1. slide the header up and fade it in
       if (headerRef.current) {
         tl.fromTo(
           headerRef.current,
-          {
-            y: 50,
-            opacity: 0,
-          },
-          {
-            y: 0,
-            opacity: 1,
-            ease: 'power2.out',
-            duration: 1,
-          },
-          0.3
+          { y: 32, opacity: 0 },
+          { y: 0, opacity: 1, ease: 'power2.out', duration: 0.8 },
+          0.2
         );
       }
 
-      // 3. tilt the dashboard cards into view
       if (cardsWrapRef.current) {
         tl.fromTo(
           cardsWrapRef.current,
           {
-            y: 100,
-            scale: 0.92,
+            y: 60,
             opacity: 0.1,
-            rotateX: 12,
+            rotateX: 6,
             transformPerspective: 1200,
           },
           {
             y: 0,
-            scale: 1,
             opacity: 1,
             rotateX: 0,
             ease: 'power3.out',
-            duration: 1.2,
+            duration: 1,
           },
-          0.5
+          0.35
         );
       }
     },
     { scope: sectionRef }
   );
 
-  useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      if (!cardsWrapRef.current) return;
-      const x = (e.clientX / window.innerWidth - 0.5) * 2;
-      const y = (e.clientY / window.innerHeight - 0.5) * 2;
-
-      gsap.to(cardsWrapRef.current, {
-        rotateY: x * 1.5,
-        rotateX: y * -1.5,
-        duration: 1.5,
-        ease: 'power2.out',
-        overwrite: 'auto',
-      });
-    };
-
-    window.addEventListener('mousemove', handleMouseMove);
-    return () => window.removeEventListener('mousemove', handleMouseMove);
-  }, []);
-
   return (
     <section
       ref={sectionRef}
-      className="relative w-full h-screen max-h-screen bg-black overflow-hidden flex flex-col pt-20 pb-6 px-6 md:px-12"
+      className="relative w-full h-screen max-h-screen bg-carbon-950 overflow-hidden flex flex-col pt-[72px] pb-5 px-4 md:px-8 lg:px-12"
       style={{ perspective: '1200px' }}
     >
-      {/* Dashboard Top Navbar */}
-      <div className="absolute top-0 left-0 w-full px-6 md:px-12 py-3 flex justify-end items-center z-50 border-b border-white/5 bg-black/40 backdrop-blur-md pointer-events-auto">
-        <UserProfileDropdown onLogout={handleExit} isDemo={isDemo} onNavigate={onNavigate} />
+      {/* ── Console Top Bar ── */}
+      <div className="absolute top-0 left-0 w-full px-4 md:px-8 lg:px-12 h-[56px] flex justify-between items-center z-50 border-b border-white/5 bg-carbon-950/70 backdrop-blur-md">
+        {/* Brand */}
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-7 h-7 rounded-lg bg-lime-400/10 border border-lime-400/30 flex items-center justify-center flex-none">
+            <Activity className="w-4 h-4 text-lime-400" />
+          </div>
+          <div className="flex flex-col leading-none min-w-0">
+            <span className="font-display font-bold tracking-widest uppercase text-xs text-white truncate">
+              Silent Co-Driver
+            </span>
+            <span className="text-[9px] font-mono text-lime-400/70 tracking-[0.25em] uppercase hidden sm:block">
+              Pit-Wall OS · v2
+            </span>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3 md:gap-4">
+          {/* Session clock */}
+          <div className="hidden lg:flex items-center gap-2 font-mono text-[10px] text-white/50 border border-white/10 rounded-full px-3 py-1.5 bg-white/[0.03]">
+            <Radio className="w-3 h-3 text-white/40" />
+            <span>CH-{isDemo ? 'DEMO' : '01'} · TEAM RADIO</span>
+          </div>
+
+          <button
+            onClick={exportReport}
+            disabled={!analysisResult?.transcript}
+            title={analysisResult?.transcript ? 'Export session report' : 'Analyze a clip first'}
+            className="flex items-center gap-2 border border-white/10 px-3.5 py-2 rounded-lg bg-white/5 hover:bg-white/10 hover:border-white/20 transition-colors disabled:opacity-40 disabled:pointer-events-none"
+          >
+            <Download className="w-3.5 h-3.5 text-white/80" />
+            <span className="hidden sm:inline text-[10px] uppercase tracking-[0.2em] text-white/80 font-mono">
+              Export
+            </span>
+          </button>
+
+          <UserProfileDropdown onLogout={handleExit} isDemo={isDemo} onNavigate={onNavigate} />
+        </div>
       </div>
 
-      <div className="absolute inset-0 pointer-events-none flex items-center justify-center overflow-hidden z-0">
-        <div className="absolute inset-0 bg-gradient-to-t from-black via-black/80 to-transparent" />
-        <div className="absolute inset-0 bg-black/40" />
+      {/* ── Ambient backdrop: stress-tinted glow + faint telemetry grid ── */}
+      <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden">
+        <div
+          className="absolute -top-40 left-1/2 -translate-x-1/2 w-[900px] h-[500px] rounded-full blur-[140px] opacity-[0.13] transition-colors duration-1000"
+          style={{ backgroundColor: stressColor }}
+        />
+        <div className="absolute inset-0 bg-grid-faint bg-[size:72px_72px] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)]" />
+        <div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-black to-transparent" />
       </div>
-
-      <div
-        className="absolute inset-0 pointer-events-none opacity-[0.03] z-0"
-        style={{
-          backgroundImage:
-            'linear-gradient(rgba(255,255,255,1) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,1) 1px, transparent 1px)',
-          backgroundSize: '80px 80px',
-        }}
-      />
-
-      <div className="absolute top-0 inset-x-0 h-px bg-white/10 z-10" />
 
       <div className="relative z-10 max-w-[1800px] mx-auto w-full flex flex-col h-full min-h-0">
+        {/* ── Header: title + baseline calibrator + feed badge ── */}
         <div
           ref={headerRef}
-          className="flex flex-col md:flex-row items-start md:items-center justify-between mb-4 pb-4 border-b border-white/10 will-change-transform flex-none"
+          className="flex flex-col md:flex-row items-start md:items-end justify-between gap-4 mb-4 pb-4 border-b border-white/10 will-change-transform flex-none"
         >
           <div>
-            <p className="text-[10px] uppercase tracking-[0.45em] text-white/50 font-mono mb-2">
-              Silent Co-Driver
-            </p>
-            <h2 className="text-3xl font-black tracking-tight text-white/90">
+            <p className="label-kicker mb-1.5">Race Engineer Console</p>
+            <h2 className="font-display text-2xl md:text-3xl font-bold tracking-tight text-white/95 leading-none">
               Live Dashboard
             </h2>
           </div>
 
-          <div className="flex-1 flex justify-center mt-4 md:mt-0">
-            <div className="flex flex-col items-center bg-white/5 border border-white/10 px-6 py-2 rounded-xl backdrop-blur-sm">
-              <span className="text-[9px] uppercase tracking-[0.2em] text-white/50 font-mono mb-1.5">Driver Baseline Stress Calibrator</span>
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] text-white/40 font-mono">Resting</span>
-                <div className="w-32 h-1.5 bg-black/60 rounded-full overflow-hidden flex">
-                  <div className={`h-full bg-green-500/80 w-1/4 transition-opacity duration-500 ${Number(analysisResult?.stress_score ?? 0) < 4 ? 'opacity-100' : 'opacity-20'}`} />
-                  <div className={`h-full bg-yellow-500/80 w-1/4 transition-opacity duration-500 ${Number(analysisResult?.stress_score ?? 0) >= 4 && Number(analysisResult?.stress_score ?? 0) < 7 ? 'opacity-100' : 'opacity-20'}`} />
-                  <div className={`h-full bg-red-500/80 w-1/2 transition-opacity duration-500 ${Number(analysisResult?.stress_score ?? 0) >= 7 ? 'opacity-100' : 'opacity-20'}`} />
-                </div>
-                <span className="text-[10px] text-white/40 font-mono">Aggressive</span>
+          {/* Driver Baseline Stress Calibrator */}
+          <div className="w-full max-w-xs md:w-72 md:mx-auto">
+            <div className="glass-badge rounded-xl px-4 py-2.5">
+              <div className="flex items-center justify-between mb-2">
+                <span className="label-kicker !tracking-[0.2em]">Baseline Calibrator</span>
+                <span
+                  className="text-[9px] font-mono font-bold uppercase tracking-widest transition-colors duration-500"
+                  style={{ color: stressColor }}
+                >
+                  {stressLevel}
+                </span>
               </div>
-              <span className={`text-[9px] ${Number(analysisResult?.stress_score ?? 0) >= 7 ? 'text-red-400' : Number(analysisResult?.stress_score ?? 0) >= 4 ? 'text-yellow-400' : 'text-green-400'} mt-1 uppercase font-mono transition-colors duration-500`}>
-                Current Profile: {Number(analysisResult?.stress_score ?? 0) >= 7 ? 'Aggressive' : Number(analysisResult?.stress_score ?? 0) >= 4 ? 'Stressed' : 'Calm'} (Base {Number(analysisResult?.stress_score ?? 2.5).toFixed(1)})
-              </span>
+              <div className="relative h-1.5 rounded-full bg-black/60 border border-white/5">
+                {/* zones */}
+                <div className="absolute inset-y-0 left-0 w-[40%] bg-emerald-500/25 rounded-l-full" />
+                <div className="absolute inset-y-0 left-[40%] w-[30%] bg-yellow-500/25" />
+                <div className="absolute inset-y-0 left-[70%] w-[30%] bg-red-500/25 rounded-r-full" />
+                {/* fill + needle */}
+                <div
+                  className="absolute inset-y-0 left-0 rounded-full transition-all duration-700 ease-out"
+                  style={{ width: `${meterPct}%`, backgroundColor: stressColor }}
+                />
+                <div
+                  className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-white shadow-[0_0_8px_rgba(255,255,255,0.8)] transition-all duration-700 ease-out"
+                  style={{ left: `${meterPct}%` }}
+                />
+              </div>
+              <div className="flex justify-between mt-1.5 text-[8px] font-mono text-white/30 uppercase tracking-widest">
+                <span>Resting</span>
+                <span className="text-white/60 tabular-nums">{stressScore.toFixed(1)} / 10</span>
+                <span>Aggressive</span>
+              </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-4 mt-4 md:mt-0">
-            <button 
-              onClick={exportReport}
-              className="flex items-center gap-2 border border-white/10 px-4 py-2 rounded-lg bg-white/5 hover:bg-white/10 transition-colors"
-            >
-              <Download className="w-4 h-4 text-white/80" />
-              <span className="text-[10px] uppercase tracking-[0.2em] text-white/80 font-mono">
-                Export Log
-              </span>
-            </button>
-            <div className="flex items-center gap-2 border border-white/10 px-4 py-2 rounded-full bg-black/40 backdrop-blur-sm">
-              <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
-              <span className="text-[10px] uppercase tracking-[0.35em] text-white/80 font-mono">
-                {isDemo ? 'Demo Mode' : 'Live Feed'}
+          <div className="flex items-center gap-2.5 mt-2 md:mt-0">
+            <div className="flex items-center gap-2 border border-white/10 px-3.5 py-2 rounded-lg bg-carbon-900/60 backdrop-blur-sm overflow-hidden relative">
+              <span className={`w-1.5 h-1.5 rounded-full ${isDemo ? 'bg-yellow-400' : 'bg-red-500'} animate-pulse`} />
+              <span className="text-[10px] uppercase tracking-[0.3em] text-white/80 font-mono whitespace-nowrap">
+                {isDemo ? 'Demo' : 'Live Feed'}
               </span>
             </div>
           </div>
         </div>
 
+        {/* ── Console grid ── */}
         <div
           ref={cardsWrapRef}
-          className="grid grid-cols-1 lg:grid-cols-3 gap-6 flex-1 min-h-0 will-change-transform"
+          className="grid grid-cols-1 lg:grid-cols-3 gap-5 flex-1 min-h-0 will-change-transform"
           style={{ transformStyle: 'preserve-3d' }}
         >
-          {/* left column */}
-          <div className="lg:col-span-1 flex flex-col gap-4 h-full min-h-0">
+          {/* left column — driver state + directive */}
+          <div className="lg:col-span-1 flex flex-col gap-5 h-full min-h-0">
             <UnifiedDriverPanel
               status={analysisResult.mood || analysisResult.status}
               stressScore={analysisResult.stress_score}
@@ -249,12 +260,12 @@ ${radioHistory.map(h => `Lap ${h.lap}: Status=${h.status}, Stress=${h.stress_sco
             />
           </div>
 
-          {/* right column */}
-          <div className="lg:col-span-2 flex flex-col gap-6 h-full min-h-0">
+          {/* right column — telemetry chart + session log */}
+          <div className="lg:col-span-2 flex flex-col gap-5 h-full min-h-0">
             <div className="flex-1 min-h-0">
               <TelemetryChart stressScore={analysisResult.stress_score} />
             </div>
-            <div className="flex-none h-64 flex flex-col">
+            <div className="flex-none h-56 md:h-64 flex flex-col">
               <RadioIncidentLog logs={radioHistory} />
             </div>
           </div>
