@@ -1,29 +1,30 @@
-# Silent Co-Driver
+# Silent Co-Driver · Race radio analysis
 
-Silent Co-Driver is an elite F1 race engineer AI application designed to analyze a racing driver's radio audio and determine their state, needs, and tactical intent. The system evaluates the driver's stress level and provides actionable insights and recommended responses to assist the race engineer in managing the driver effectively.
+**4th place · AI Race Month GrandPrix Finals · Team EDTA**
 
-## Features
+[Open demo](https://silent-co-driver-icey.ai.studio/) · [Case study](https://icey-portfolio.vercel.app/projects/silent-co-driver) · [Installation](#installation) · [API](#api-endpoints)
 
-- **Audio Analysis:** Upload driver radio audio (`.wav` or `.mp3`) for analysis.
-- **Acoustic Biomarkers:** Uses a Python DSP script to extract audio features such as mean energy and pitch variance (with built-in fallback/mocking if Python is unavailable).
-- **Gemini AI Integration:** Leverages the Google Gemini 3.7 Flash API to process audio and transcribe it, determining:
-  - Stress levels and driver status (e.g., Calm, Stressed, Panicking).
-  - Tactical intent and actionable insights.
-  - Recommended responses for the race engineer.
-  - Flagged keywords related to mechanical issues or stress.
-- **Telemetry Integration:** Reads mock telemetry data from the server.
-- **Modern Tech Stack:** React, Three.js, GSAP, and Framer Motion on the frontend, powered by an Express.js and Vite server.
+A pit-wall prototype for exploring what a radio message might tell a race engineer. It combines speech, acoustic features and simulated race telemetry in one React dashboard.
 
-### 🚀 New Features
+## Try a radio clip
 
-- **Security & Data Validation (Phase 1):** Integrated `helmet` for secure HTTP headers, `compression` for payload optimization, and `express-rate-limit` to prevent API abuse (e.g., 429s from aggressive telemetry polling).
-- **Bulletproof Python Bridge (Phase 2):** Fallbacks and mocking for the Python DSP script execution to ensure the application remains stable even if Python dependencies fail.
-- **Graceful AI Degradation (Phase 2):** When the AI analysis fails or times out, the system gracefully degrades by returning available DSP estimations (mean energy and pitch variance) instead of crashing.
-- **Observability & Logging (Phase 3):** Structured logging using `pino` for comprehensive tracking of API performance, AI failures, and server events.
-- **Graceful Shutdown (Phase 3):** Properly handles `SIGTERM` signals to safely close the HTTP server and connections without data loss.
-- **Cloud & Deployment Integration:** Added support for Firebase (Firestore rules, configuration) and Vercel deployments.
-- **Session Export:** Export comprehensive session logs including driver status, stress scores, transcripts, and insights as a downloadable text file for post-session analysis.
-- **Baseline Stress Calibrator UI:** Live visual indicators dynamically mapping the driver's current stress profile (Resting, Stressed, Aggressive) against their baseline level.
+Choose **Launch Live Demo Terminal**, then **Load Lap 1 Radio**. Compare the transcript and suggested response with the audio. The baseline control lets you explore how the interface represents different driver profiles. Export the session log to review the results.
+
+## What the dashboard shows
+
+| Input | Processing | Interpretation |
+| --- | --- | --- |
+| WAV or MP3 clip | Python extracts mean energy and pitch variation | Acoustic cues can also reflect background noise or microphone gain. |
+| Speech | Gemini transcribes the message and suggests intent, keywords and a reply | Review the transcript before relying on the suggestion. |
+| Race context | Express serves mock telemetry | Dashboard values illustrate a scenario rather than a live race feed. |
+
+The stress score is an experimental estimate. It has not been validated as a measurement of a driver's condition.
+
+## Failure handling
+
+If Gemini times out, the app can return available audio features. If Python dependencies are missing, fallback values can appear in place of measured features. Check the server logs before interpreting a result.
+
+The server uses Helmet, compression, request rate limits and Pino logging. It handles SIGTERM for shutdown. Firebase configuration and Vercel deployment support are included.
 
 ## Tech Stack
 
@@ -40,9 +41,10 @@ Silent Co-Driver is an elite F1 race engineer AI application designed to analyze
 
 ## Installation
 
-1. **Clone the repository (if applicable) and navigate to the project directory:**
+1. **Clone the repository:**
    ```bash
-   cd Silent-Co-Driver
+   git clone https://github.com/Icey067/Silent-Co-Driver-Prototype.git
+   cd Silent-Co-Driver-Prototype
    ```
 
 2. **Install Node dependencies:**
